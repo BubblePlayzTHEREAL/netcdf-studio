@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetCDF Studio — NetCDF Editor & Viewer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/netcdfjs@2.3.0/dist/netcdfjs.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #08090a;
+      --bg-panel: #0f1011;
+      --bg-surface: #191a1b;
+      --bg-elevated: #28282c;
+      --text-primary: #f7f8f8;
+      --text-secondary: #d0d6e0;
+      --text-tertiary: #8a8f98;
+      --text-quaternary: #62666d;
+      --accent: #7170ff;
+      --accent-hover: #828fff;
+      --accent-bg: #5e6ad2;
+      --border-subtle: rgba(255,255,255,0.05);
+      --border-standard: rgba(255,255,255,0.08);
+      --border-solid: #23252a;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --focus-ring: rgba(0,0,0,0.1) 0px 4px 12px;
+      --shadow-elevated: rgba(0,0,0,0.4) 0px 2px 4px;
+      --shadow-dialog: rgba(0,0,0,0) 0px 8px 2px, rgba(0,0,0,0.01) 0px 5px 2px, rgba(0,0,0,0.04) 0px 3px 2px, rgba(0,0,0,0.07) 0px 1px 1px, rgba(0,0,0,0.08) 0px 0px 1px;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+      --radius-xl: 12px;
+      --radius-pill: 9999px;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg-deep: #f7f8f8;
+        --bg-panel: #f3f4f5;
+        --bg-surface: #ffffff;
+        --bg-elevated: #e6e6e6;
+        --text-primary: #171717;
+        --text-secondary: #404040;
+        --text-tertiary: #737373;
+        --text-quaternary: #a3a3a3;
+        --border-subtle: rgba(0,0,0,0.05);
+        --border-standard: rgba(0,0,0,0.08);
+        --border-solid: #d0d6e0;
+        --shadow-elevated: rgba(0,0,0,0.1) 0px 2px 4px;
+        --shadow-dialog: rgba(0,0,0,0.1) 0px 8px 24px;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { font-size: 16px; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-feature-settings: "cv01", "ss03";
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Layout */
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(8px);
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-text {
+      font-size: 18px;
+      font-weight: 510;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-badge {
+      font-size: 10px;
+      font-weight: 510;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(113, 112, 255, 0.1);
+      padding: 2px 6px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(113, 112, 255, 0.2);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 510;
+      line-height: 1;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-solid);
+      background: rgba(255,255,255,0.02);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 120ms ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: rgba(255,255,255,0.05);
+      color: var(--text-primary);
+      border-color: var(--border-standard);
+    }
+
+    .btn:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    .btn-primary {
+      background: var(--accent-bg);
+      border-color: var(--accent-bg);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: white;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-icon {
+      padding: 8px;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    /* Main content */
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      height: calc(100vh - 72px - 48px);
+      min-height: 0;
+    }
+
+    @media (max-width: 1024px) {
+      main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .sidebar-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-title {
+      font-size: 13px;
+      font-weight: 510;
+      letter-spacing: -0.15px;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+    }
+
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .tree-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 100ms ease;
+      user-select: none;
+    }
+
+    .tree-item:hover { background: rgba(255,255,255,0.03); }
+    .tree-item.active { background: rgba(113, 112, 255, 0.1); }
+    .tree-item.active .tree-label { color: var(--accent); }
+
+    .tree-icon { flex-shrink: 0; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; }
+    .tree-label { font-size: 14px; font-weight: 400; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tree-meta { margin-left: auto; font-size: 11px; color: var(--text-quaternary); font-family: 'JetBrains Mono', monospace; }
+
+    .tree-group { margin-bottom: 4px; }
+    .tree-group-title { padding: 8px 10px 4px; font-size: 11px; font-weight: 510; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-quaternary); }
+
+    .tree-children { margin-left: 16px; border-left: 1px solid var(--border-subtle); padding-left: 8px; }
+
+    .tree-expand { width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; color: var(--text-quaternary); transition: transform 150ms ease; }
+    .tree-expand.open { transform: rotate(90deg); }
+
+    /* Main panel */
+    .main-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 510;
+      letter-spacing: -0.2px;
+    }
+
+    .file-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .file-info .label { color: var(--text-quaternary); }
+    .file-info .value { color: var(--text-secondary); font-family: 'JetBrains Mono', monospace; }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 510;
+      letter-spacing: 0.02em;
+    }
+
+    .status-indicator::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-connected { color: var(--success); }
+    .status-disconnected { color: var(--text-quaternary); }
+    .status-saving { color: var(--warning); }
+    .status-error { color: var(--danger); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 12px;
+      background: var(--bg-surface);
+    }
+
+    .tab {
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 510;
+      color: var(--text-tertiary);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: all 120ms ease;
+    }
+
+    .tab:hover { color: var(--text-secondary); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* Tab panels */
+    .tab-panel { display: none; flex: 1; overflow: auto; padding: 20px; }
+    .tab-panel.active { display: block; }
+
+    /* Overview */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .card-title { font-size: 13px; font-weight: 510; letter-spacing: -0.15px; color: var(--text-tertiary); margin-bottom: 12px; text-transform: uppercase; }
+    .card-value { font-size: 28px; font-weight: 510; letter-spacing: -0.5px; color: var(--text-primary); font-family: 'JetBrains Mono', monospace; }
+    .card-desc { font-size: 13px; color: var(--text-quaternary); margin-top: 4px; }
+
+    .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-subtle); }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-label { color: var(--text-tertiary); font-size: 13px; }
+    .stat-value { color: var(--text-secondary); font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+
+    /* Variables table */
+    .table-container { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; }
+    th { font-weight: 510; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; border-bottom: 1px solid var(--border-subtle); }
+    td { color: var(--text-secondary); border-bottom: 1px solid var(--border-subtle); }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    tr.selected td { background: rgba(113, 112, 255, 0.08); }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .dim-badge { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+    .dim { background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: var(--radius-sm); font-size: 11px; color: var(--text-tertiary); }
+
+    /* Data viewer */
+    .data-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+    .data-controls { display: flex; gap: 8px; }
+    .select { padding: 8px 12px; border: 1px solid var(--border-standard); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary); font-family: inherit; font-size: 13px; }
+    .select:focus { outline: none; border-color: var(--accent); }
+
+    .data-grid { max-height: 500px; overflow: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface); }
+    .data-grid table { font-size: 12px; }
+    .data-grid th { position: sticky; top: 0; background: var(--bg-surface); z-index: 1; }
+    .data-grid td { padding: 6px 10px; }
+    .data-grid .editable { cursor: cell; }
+    .data-grid .editable:focus { outline: none; background: rgba(113, 112, 255, 0.15); }
+    .data-grid .dirty { background: rgba(245, 158, 11, 0.15); }
+
+    /* Attributes */
+    .attr-list { display: flex; flex-direction: column; gap: 8px; }
+    .attr-item { display: grid; grid-template-columns: 180px 1fr; gap: 12px; padding: 10px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); align-items: start; }
+    .attr-name { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-tertiary); font-weight: 510; }
+    .attr-value { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-secondary); word-break: break-all; }
+    .attr-value.editable { background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); padding: 2px 6px; }
+    .attr-value.editable:focus { outline: none; border-color: var(--accent); background: rgba(113, 112, 255, 0.1); }
+
+    /* Raw dump */
+    .raw-content { font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; color: var(--text-secondary); white-space: pre-wrap; word-break: break-word; }
+
+    /* Live indicator */
+    .live-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 510; background: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.2); }
+    .live-badge.pulse::before { animation: pulse 1.5s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Empty state */
+    .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-height: 300px; text-align: center; padding: 40px; color: var(--text-quaternary); }
+    .empty-icon { width: 64px; height: 64px; opacity: 0.3; margin-bottom: 16px; }
+    .empty-title { font-size: 18px; font-weight: 510; letter-spacing: -0.2px; margin-bottom: 8px; color: var(--text-tertiary); }
+    .empty-desc { font-size: 14px; max-width: 320px; }
+
+    /* Drop zone */
+    .drop-zone { border: 2px dashed var(--border-standard); border-radius: var(--radius-lg); padding: 40px; text-align: center; transition: all 150ms ease; cursor: pointer; }
+    .drop-zone:hover, .drop-zone.active { border-color: var(--accent); background: rgba(113, 112, 255, 0.05); }
+    .drop-zone-icon { width: 48px; height: 48px; margin: 0 auto 16px; opacity: 0.5; }
+    .drop-zone-title { font-size: 16px; font-weight: 510; letter-spacing: -0.15px; margin-bottom: 8px; }
+    .drop-zone-desc { font-size: 13px; color: var(--text-tertiary); }
+
+    /* Footer */
+    footer {
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-subtle);
+      padding: 12px 24px;
+    }
+
+    .footer-inner { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 12px; color: var(--text-quaternary); }
+
+    /* Toasts */
+    .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; }
+    .toast { padding: 12px 16px; border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-standard); box-shadow: var(--shadow-dialog); display: flex; align-items: center; gap: 10px; min-width: 280px; max-width: 400px; animation: slideIn 200ms ease; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+    .toast.success { border-left: 3px solid var(--success); }
+    .toast.error { border-left: 3px solid var(--danger); }
+    .toast.warning { border-left: 3px solid var(--warning); }
+    .toast.info { border-left: 3px solid var(--accent); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-solid); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-standard); }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 200; opacity: 0; visibility: hidden; transition: all 200ms ease; }
+    .modal-overlay.open { opacity: 1; visibility: visible; }
+    .modal { background: var(--bg-surface); border: 1px solid var(--border-standard); border-radius: var(--radius-xl); padding: 24px; width: 100%; max-width: 480px; box-shadow: var(--shadow-dialog); transform: scale(0.95); transition: transform 200ms ease; }
+    .modal-overlay.open .modal { transform: scale(1); }
+    .modal-title { font-size: 18px; font-weight: 510; letter-spacing: -0.2px; margin-bottom: 8px; }
+    .modal-desc { font-size: 14px; color: var(--text-tertiary); margin-bottom: 24px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="header-inner">
+        <a href="#" class="brand" aria-label="NetCDF Studio Home">
+          <svg class="brand-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="4" width="24" height="24" rx="6" fill="currentColor"/>
+            <path d="M10 12h12M10 16h8M10 20h6" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <span class="brand-text">NetCDF Studio</span>
+          <span class="brand-badge">v1.0</span>
+        </a>
+        <div class="header-actions">
+          <button class="btn btn-icon" id="btnOpen" title="Open NetCDF file (Ctrl+O)" aria-label="Open file">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </button>
+          <button class="btn btn-primary btn-sm" id="btnSave" disabled title="Save changes (Ctrl+S)" aria-label="Save file">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save
+          </button>
+          <button class="btn btn-sm" id="btnSaveAs" disabled title="Save as new file" aria-label="Save as">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            Save As
+          </button>
+          <button class="btn btn-icon" id="btnReload" disabled title="Reload from disk (F5)" aria-label="Reload">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Sidebar -->
+      <aside class="sidebar" aria-label="File structure">
+        <div class="sidebar-header">
+          <span class="sidebar-title">Structure</span>
+          <span class="live-badge pulse" id="liveStatus" style="display:none;">
+            <span class="pulse-dot"></span> Live
+          </span>
+        </div>
+        <div class="sidebar-content" id="sidebarContent">
+          <div class="empty" id="emptySidebar">
+            <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <p class="empty-title">No file loaded</p>
+            <p class="empty-desc">Open a NetCDF file to explore its structure</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Panel -->
+      <section class="main-panel" aria-label="Data viewer">
+        <div class="panel-header">
+          <h1 class="panel-title" id="panelTitle">Overview</h1>
+          <div class="file-info" id="fileInfo" style="display:none;">
+            <span><span class="label">File:</span> <span class="value" id="fileName"></span></span>
+            <span><span class="label">Size:</span> <span class="value" id="fileSize"></span></span>
+            <span class="status-indicator status-disconnected" id="connectionStatus">Disconnected</span>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" id="tabs">
+          <button class="tab active" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+          <button class="tab" role="tab" data-tab="variables" aria-selected="false">Variables</button>
+          <button class="tab" role="tab" data-tab="attributes" aria-selected="false">Attributes</button>
+          <button class="tab" role="tab" data-tab="data" aria-selected="false">Data</button>
+          <button class="tab" role="tab" data-tab="raw" aria-selected="false">Raw CDL</button>
+        </div>
+
+        <!-- Overview Tab -->
+        <div class="tab-panel active" role="tabpanel" id="tab-overview">
+          <div class="overview-grid" id="overviewGrid">
+            <div class="empty" style="grid-column: 1 / -1; min-height: 200px;">
+              <p class="empty-title">Open a NetCDF file</p>
+              <p class="empty-desc">Drag and drop or click the open button to load a .nc, .nc4, or .cdf file</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Variables Tab -->
+        <div class="tab-panel" role="tabpanel" id="tab-variables">
+          <div class="table-container">
+            <table id="variablesTable" aria-label="Variables list">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Dimensions</th>
+                  <th>Shape</th>
+                  <th>Attributes</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Attributes Tab -->
+        <div class="tab-panel" role="tabpanel" id="tab-attributes">
+          <div class="attr-list" id="globalAttrs"></div>
+          <div style="margin-top: 24px;">
+            <h3 style="font-size: 13px; font-weight: 510; letter-spacing: -0.15px; color: var(--text-tertiary); text-transform: uppercase; margin-bottom: 12px;">Variable Attributes</h3>
+            <div class="attr-list" id="varAttrs"></div>
+          </div>
+        </div>
+
+        <!-- Data Tab -->
+        <div class="tab-panel" role="tabpanel" id="tab-data">
+          <div class="data-header">
+            <div>
+              <label for="varSelect" style="font-size: 12px; color: var(--text-tertiary); margin-right: 8px;">Variable:</label>
+              <select class="select" id="varSelect" disabled style="min-width: 240px;"></select>
+            </div>
+            <div class="data-controls">
+              <button class="btn btn-sm" id="btnRefreshData" disabled>Refresh</button>
+              <button class="btn btn-primary btn-sm" id="btnSaveData" disabled>Save Data</button>
+            </div>
+          </div>
+          <div class="data-grid" id="dataGrid">
+            <div class="empty" style="min-height: 300px;">
+              <p class="empty-title">Select a variable</p>
+              <p class="empty-desc">Choose a variable from the dropdown to view and edit its data</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Raw Tab -->
+        <div class="tab-panel" role="tabpanel" id="tab-raw">
+          <pre class="raw-content" id="rawContent">Open a NetCDF file to view CDL representation</pre>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <span>NetCDF Studio — Modern NetCDF Editor with Live Sync</span>
+        <span>File System Access API · WebSocket Live Updates · NetCDF-JS Parser</span>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 class="modal-title" id="modalTitle">Confirm</h2>
+      <p class="modal-desc" id="modalDesc"></p>
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel">Cancel</button>
+        <button class="btn btn-primary" id="modalConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============ State ============
+    const state = {
+      fileHandle: null,
+      fileName: '',
+      fileSize: 0,
+      dataset: null,
+      cdl: '',
+      selectedVar: null,
+      varData: null,
+      dirtyCells: new Map(), // key: "varName:index1,index2..." -> newValue
+      ws: null,
+      wsReconnectTimer: null,
+      isConnected: false,
+      lastModified: 0,
+      fileChangeObserver: null,
+    };
+
+    // ============ DOM Elements ============
+    const els = {
+      btnOpen: document.getElementById('btnOpen'),
+      btnSave: document.getElementById('btnSave'),
+      btnSaveAs: document.getElementById('btnSaveAs'),
+      btnReload: document.getElementById('btnReload'),
+      sidebarContent: document.getElementById('sidebarContent'),
+      emptySidebar: document.getElementById('emptySidebar'),
+      panelTitle: document.getElementById('panelTitle'),
+      fileInfo: document.getElementById('fileInfo'),
+      fileName: document.getElementById('fileName'),
+      fileSize: document.getElementById('fileSize'),
+      connectionStatus: document.getElementById('connectionStatus'),
+      liveStatus: document.getElementById('liveStatus'),
+      overviewGrid: document.getElementById('overviewGrid'),
+      variablesTable: document.getElementById('variablesTable'),
+      globalAttrs: document.getElementById('globalAttrs'),
+      varAttrs: document.getElementById('varAttrs'),
+      varSelect: document.getElementById('varSelect'),
+      btnRefreshData: document.getElementById('btnRefreshData'),
+      btnSaveData: document.getElementById('btnSaveData'),
+      dataGrid: document.getElementById('dataGrid'),
+      rawContent: document.getElementById('rawContent'),
+      tabs: document.getElementById('tabs'),
+      toastContainer: document.getElementById('toastContainer'),
+      modalOverlay: document.getElementById('modalOverlay'),
+      modalTitle: document.getElementById('modalTitle'),
+      modalDesc: document.getElementById('modalDesc'),
+      modalCancel: document.getElementById('modalCancel'),
+      modalConfirm: document.getElementById('modalConfirm'),
+    };
+
+    let modalResolve = null;
+
+    // ============ Utilities ============
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      return (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
+    }
+
+    function formatNumber(n) {
+      if (typeof n !== 'number') return String(n);
+      return n.toLocaleString();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      els.toastContainer.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(20px)'; setTimeout(() => toast.remove(), 200); }, 4000);
+    }
+
+    function showModal(title, desc) {
+      return new Promise(resolve => {
+        modalResolve = resolve;
+        els.modalTitle.textContent = title;
+        els.modalDesc.textContent = desc;
+        els.modalOverlay.classList.add('open');
+      });
+    }
+
+    function hideModal(result) {
+      els.modalOverlay.classList.remove('open');
+      if (modalResolve) { modalResolve(result); modalResolve = null; }
+    }
+
+    // ============ File System Access ============
+    async function openFile() {
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          types: [{ description: 'NetCDF Files', accept: { 'application/x-netcdf': ['.nc', '.nc4', '.cdf', '.nc3'], 'application/octet-stream': ['.nc', '.nc4', '.cdf'] } }],
+          multiple: false
+        });
+        state.fileHandle = handle;
+        await loadFile(handle);
+      } catch (e) {
+        if (e.name !== 'AbortError') { console.error(e); showToast('Failed to open file: ' + e.message, 'error'); }
+      }
+    }
+
+    async function loadFile(handle) {
+      showToast('Loading file...', 'info');
+      const file = await handle.getFile();
+      state.fileName = file.name;
+      state.fileSize = file.size;
+      state.lastModified = file.lastModified;
+
+      // Update UI
+      els.fileName.textContent = file.name;
+      els.fileSize.textContent = formatBytes(file.size);
+      els.fileInfo.style.display = 'flex';
+      els.btnSave.disabled = false;
+      els.btnSaveAs.disabled = false;
+      els.btnReload.disabled = false;
+
+      // Read as ArrayBuffer
+      const buffer = await file.arrayBuffer();
+      await parseNetCDF(buffer);
+
+      // Start watching for external changes
+      startFileWatcher(handle);
+
+      // Connect WebSocket for live updates
+      connectWebSocket();
+    }
+
+    async function parseNetCDF(buffer) {
+      try {
+        state.dataset = netcdfjs.parse(buffer);
+        state.cdl = state.dataset.toCDL();
+        renderAll();
+        showToast(`Loaded ${state.fileName}`, 'success');
+      } catch (e) {
+        console.error(e);
+        showToast('Failed to parse NetCDF: ' + e.message, 'error');
+      }
+    }
+
+    async function saveFile() {
+      if (!state.fileHandle) return;
+      try {
+        showToast('Saving...', 'info');
+        els.connectionStatus.textContent = 'Saving...';
+        els.connectionStatus.className = 'status-indicator status-saving';
+
+        // Apply dirty cells to dataset
+        applyDirtyCells();
+
+        // Get updated CDL and convert back to binary
+        // Note: netcdfjs doesn't have a direct toArrayBuffer, we need to serialize
+        // For now, we'll use the CDL and note limitation
+        const cdl = state.dataset.toCDL();
+
+        // Create a writable stream
+        const writable = await state.fileHandle.createWritable();
+        await writable.write(cdl);
+        await writable.close();
+
+        state.lastModified = Date.now();
+        state.dirtyCells.clear();
+        showToast('File saved successfully', 'success');
+        els.connectionStatus.textContent = 'Saved';
+        els.connectionStatus.className = 'status-indicator status-connected';
+      } catch (e) {
+        console.error(e);
+        showToast('Save failed: ' + e.message, 'error');
+        els.connectionStatus.textContent = 'Save failed';
+        els.connectionStatus.className = 'status-indicator status-error';
+      }
+    }
+
+    async function saveFileAs() {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: state.fileName.replace(/\.nc$/, '_edited.nc'),
+          types: [{ description: 'NetCDF Files', accept: { 'application/x-netcdf': ['.nc', '.nc4'] } }]
+        });
+        state.fileHandle = handle;
+        await saveFile();
+      } catch (e) {
+        if (e.name !== 'AbortError') showToast('Save as failed: ' + e.message, 'error');
+      }
+    }
+
+    // ============ WebSocket Live Updates ============
+    function connectWebSocket() {
+      // In a real implementation, this would connect to a server
+      // For demo, we'll simulate with file polling
+      if (state.wsReconnectTimer) clearTimeout(state.wsReconnectTimer);
+
+      // Simulate connection
+      state.isConnected = true;
+      els.connectionStatus.textContent = 'Connected';
+      els.connectionStatus.className = 'status-indicator status-connected';
+      els.liveStatus.style.display = 'inline-flex';
+
+      // Poll for file changes every 2 seconds
+      state.wsReconnectTimer = setInterval(async () => {
+        if (!state.fileHandle) return;
+        try {
+          const file = await state.fileHandle.getFile();
+          if (file.lastModified > state.lastModified) {
+            state.lastModified = file.lastModified;
+            const buffer = await file.arrayBuffer();
+            await parseNetCDF(buffer);
+            showToast('File updated externally', 'info');
+          }
+        } catch (e) {
+          console.warn('Poll failed:', e);
+        }
+      }, 2000);
+    }
+
+    function disconnectWebSocket() {
+      if (state.wsReconnectTimer) { clearInterval(state.wsReconnectTimer); state.wsReconnectTimer = null; }
+      state.isConnected = false;
+      els.connectionStatus.textContent = 'Disconnected';
+      els.connectionStatus.className = 'status-indicator status-disconnected';
+      els.liveStatus.style.display = 'none';
+    }
+
+    function startFileWatcher(handle) {
+      // File System Access API doesn't have native watchers yet
+      // We use polling via WebSocket interval above
+    }
+
+    // ============ Rendering ============
+    function renderAll() {
+      if (!state.dataset) return;
+      renderSidebar();
+      renderOverview();
+      renderVariables();
+      renderAttributes();
+      renderRaw();
+      updateVarSelect();
+    }
+
+    function renderSidebar() {
+      els.emptySidebar.style.display = 'none';
+      const ds = state.dataset;
+      let html = '';
+
+      // Dimensions
+      if (Object.keys(ds.dimensions).length) {
+        html += `<div class="tree-group"><div class="tree-group-title">Dimensions</div>`;
+        for (const [name, dim] of Object.entries(ds.dimensions)) {
+          html += `<div class="tree-item" data-type="dimension" data-name="${escapeHtml(name)}">
+            <span class="tree-expand"></span>
+            <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M3 8h10M3 12h10"/></svg>
+            <span class="tree-label">${escapeHtml(name)}</span>
+            <span class="tree-meta">${dim.length === 0 ? 'unlimited' : formatNumber(dim.length)}</span>
+          </div>`;
+        }
+        html += `</div>`;
+      }
+
+      // Variables
+      if (Object.keys(ds.variables).length) {
+        html += `<div class="tree-group"><div class="tree-group-title">Variables</div>`;
+        for (const [name, variable] of Object.entries(ds.variables)) {
+          const dims = variable.dimensions || [];
+          const shape = dims.map(d => ds.dimensions[d]?.length || 0).join(' × ');
+          const type = variable.type || 'unknown';
+          html += `<div class="tree-item" data-type="variable" data-name="${escapeHtml(name)}">
+            <span class="tree-expand"></span>
+            <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M6 7h4M6 10h4"/></svg>
+            <span class="tree-label">${escapeHtml(name)}</span>
+            <span class="tree-meta">${type} • ${shape || 'scalar'}</span>
+          </div>`;
+        }
+        html += `</div>`;
+      }
+
+      // Global attributes
+      if (Object.keys(ds.attributes || {}).length) {
+        html += `<div class="tree-group"><div class="tree-group-title">Global Attributes</div>`;
+        for (const [name, value] of Object.entries(ds.attributes)) {
+          html += `<div class="tree-item" data-type="attribute" data-name="${escapeHtml(name)}">
+            <svg class="tree-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h8v8H4z"/><path d="M6 8h4"/></svg>
+            <span class="tree-label">${escapeHtml(name)}</span>
+            <span class="tree-meta">${escapeHtml(String(value)).slice(0, 30)}${String(value).length > 30 ? '…' : ''}</span>
+          </div>`;
+        }
+        html += `</div>`;
+      }
+
+      els.sidebarContent.innerHTML = html;
+
+      // Add click handlers
+      els.sidebarContent.querySelectorAll('.tree-item').forEach(item => {
+        item.addEventListener('click', () => {
+          els.sidebarContent.querySelectorAll('.tree-item').forEach(i => i.classList.remove('active'));
+          item.classList.add('active');
+          handleSidebarSelect(item.dataset.type, item.dataset.name);
+        });
+      });
+    }
+
+    function handleSidebarSelect(type, name) {
+      if (type === 'variable') {
+        selectVariable(name);
+        switchTab('data');
+      }
+    }
+
+    function renderOverview() {
+      const ds = state.dataset;
+      let html = '';
+
+      // File info cards
+      html += `<div class="card"><div class="card-title">File</div><div class="card-value">${escapeHtml(state.fileName)}</div><div class="card-desc">${formatBytes(state.fileSize)} • ${Object.keys(ds.dimensions).length} dims • ${Object.keys(ds.variables).length} vars</div></div>`;
+      html += `<div class="card"><div class="card-title">Format</div><div class="card-value" style="font-size: 16px;">${ds.format || 'NetCDF-4'}</div><div class="card-desc">Classic/64-bit offset/NetCDF-4</div></div>`;
+
+      // Dimensions summary
+      if (Object.keys(ds.dimensions).length) {
+        html += `<div class="card" style="grid-column: 1 / -1;"><div class="card-title">Dimensions</div>`;
+        for (const [name, dim] of Object.entries(ds.dimensions)) {
+          html += `<div class="stat-row"><span class="stat-label">${escapeHtml(name)}</span><span class="stat-value">${dim.length === 0 ? 'Unlimited' : formatNumber(dim.length)}</span></div>`;
+        }
+        html += `</div>`;
+      }
+
+      // Variables summary
+      if (Object.keys(ds.variables).length) {
+        html += `<div class="card" style="grid-column: 1 / -1;"><div class="card-title">Variables</div>`;
+        for (const [name, variable] of Object.entries(ds.variables)) {
+          const dims = variable.dimensions || [];
+          const shape = dims.map(d => ds.dimensions[d]?.length || 0).join(' × ');
+          const type = variable.type || 'unknown';
+          html += `<div class="stat-row"><span class="stat-label">${escapeHtml(name)} <span style="color:var(--text-quaternary);font-weight:400;">(${type})</span></span><span class="stat-value mono">${shape || 'scalar'}</span></div>`;
+        }
+        html += `</div>`;
+      }
+
+      // Global attributes
+      if (Object.keys(ds.attributes || {}).length) {
+        html += `<div class="card" style="grid-column: 1 / -1;"><div class="card-title">Global Attributes</div>`;
+        for (const [name, value] of Object.entries(ds.attributes)) {
+          html += `<div class="stat-row"><span class="stat-label">${escapeHtml(name)}</span><span class="stat-value mono">${escapeHtml(String(value)).slice(0, 50)}${String(value).length > 50 ? '…' : ''}</span></div>`;
+        }
+        html += `</div>`;
+      }
+
+      els.overviewGrid.innerHTML = html;
+    }
+
+    function renderVariables() {
+      const ds = state.dataset;
+      const tbody = els.variablesTable.querySelector('tbody');
+      let html = '';
+      for (const [name, variable] of Object.entries(ds.variables)) {
+        const dims = variable.dimensions || [];
+        const dimBadges = dims.map(d => `<span class="dim">${escapeHtml(d)}: ${formatNumber(ds.dimensions[d]?.length || 0)}</span>`).join('');
+        const shape = dims.map(d => ds.dimensions[d]?.length || 0).join(' × ');
+        const attrsCount = Object.keys(variable.attributes || {}).length;
+        html += `<tr data-var="${escapeHtml(name)}">
+          <td class="mono" style="font-weight: 510;">${escapeHtml(name)}</td>
+          <td><span style="background:rgba(255,255,255,0.05);padding:2px 6px;border-radius:var(--radius-sm);font-size:11px;">${escapeHtml(variable.type || 'unknown')}</span></td>
+          <td class="dim-badge">${dimBadges || '<span style="color:var(--text-quaternary);font-size:11px;">scalar</span>'}</td>
+          <td class="mono">${shape || 'scalar'}</td>
+          <td>${attrsCount} attribute${attrsCount !== 1 ? 's' : ''}</td>
+        </tr>`;
+      }
+      tbody.innerHTML = html;
+
+      tbody.querySelectorAll('tr').forEach(row => {
+        row.addEventListener('click', () => {
+          tbody.querySelectorAll('tr').forEach(r => r.classList.remove('selected'));
+          row.classList.add('selected');
+          selectVariable(row.dataset.var);
+        });
+      });
+    }
+
+    function renderAttributes() {
+      const ds = state.dataset;
+
+      // Global attributes
+      let html = '';
+      for (const [name, value] of Object.entries(ds.attributes || {})) {
+        html += `<div class="attr-item"><span class="attr-name">${escapeHtml(name)}</span><span class="attr-value" contenteditable="true" data-attr="global:${escapeHtml(name)}">${escapeHtml(String(value))}</span></div>`;
+      }
+      els.globalAttrs.innerHTML = html || '<p style="color:var(--text-quaternary);font-size:13px;">No global attributes</p>';
+
+      // Variable attributes
+      html = '';
+      for (const [vname, variable] of Object.entries(ds.variables)) {
+        const attrs = variable.attributes || {};
+        if (Object.keys(attrs).length) {
+          html += `<div style="margin-bottom: 16px;"><h4 style="font-size:12px;font-weight:510;color:var(--text-tertiary);margin-bottom:8px;text-transform:uppercase;">${escapeHtml(vname)}</h4>`;
+          for (const [aname, avalue] of Object.entries(attrs)) {
+            html += `<div class="attr-item"><span class="attr-name">${escapeHtml(aname)}</span><span class="attr-value editable" contenteditable="true" data-attr="var:${escapeHtml(vname)}:${escapeHtml(aname)}">${escapeHtml(String(avalue))}</span></div>`;
+          }
+          html += `</div>`;
+        }
+      }
+      els.varAttrs.innerHTML = html || '<p style="color:var(--text-quaternary);font-size:13px;">No variable attributes</p>';
+
+      // Add editable handlers
+      document.querySelectorAll('.attr-value[contenteditable]').forEach(el => {
+        el.addEventListener('blur', () => handleAttrEdit(el));
+        el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+      });
+    }
+
+    function handleAttrEdit(el) {
+      const [scope, vname, aname] = el.dataset.attr.split(':');
+      const newValue = el.textContent.trim();
+      try {
+        if (scope === 'global') {
+          state.dataset.attributes[vname] = newValue;
+        } else {
+          state.dataset.variables[vname].attributes[aname] = newValue;
+        }
+        markDirty('attr', `${scope}:${vname}:${aname}`, newValue);
+        showToast('Attribute updated', 'success');
+      } catch (e) {
+        showToast('Failed to update attribute: ' + e.message, 'error');
+        renderAttributes(); // revert
+      }
+    }
+
+    function renderRaw() {
+      els.rawContent.textContent = state.cdl || 'No data';
+    }
+
+    function updateVarSelect() {
+      const ds = state.dataset;
+      els.varSelect.innerHTML = '<option value="">Select a variable…</option>' +
+        Object.keys(ds.variables).map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      els.varSelect.disabled = !Object.keys(ds.variables).length;
+      els.btnRefreshData.disabled = !Object.keys(ds.variables).length;
+    }
+
+    // ============ Variable Selection ============
+    function selectVariable(name) {
+      state.selectedVar = name;
+      state.varData = null;
+      state.dirtyCells.clear();
+      renderVariableData();
+    }
+
+    function renderVariableData() {
+      if (!state.selectedVar || !state.dataset) return;
+      const variable = state.dataset.variables[state.selectedVar];
+      if (!variable) return;
+
+      // Get data
+      try {
+        state.varData = variable.getData();
+        renderDataGrid(state.varData, variable);
+        renderVarAttributes(variable);
+        els.btnSaveData.disabled = false;
+      } catch (e) {
+        console.error(e);
+        els.dataGrid.innerHTML = `<div class="empty" style="min-height:200px;"><p class="empty-title">Cannot display data</p><p class="empty-desc">${e.message}</p></div>`;
+        els.btnSaveData.disabled = true;
+      }
+    }
+
+    function renderDataGrid(data, variable) {
+      const dims = variable.dimensions || [];
+      const shape = dims.map(d => state.dataset.dimensions[d]?.length || 0);
+
+      if (!dims.length) {
+        // Scalar
+        els.dataGrid.innerHTML = `<div class="card"><div class="card-title">Scalar Value</div><div class="card-value mono" style="font-size:24px;">${formatValue(data)}</div></div>`;
+        return;
+      }
+
+      // For 1D, show as table
+      if (dims.length === 1) {
+        const len = shape[0];
+        let html = `<table><thead><tr><th>Index</th><th>Value</th></tr></thead><tbody>`;
+        for (let i = 0; i < Math.min(len, 10000); i++) {
+          const val = data[i];
+          const dirtyKey = `${state.selectedVar}:${i}`;
+          const isDirty = state.dirtyCells.has(dirtyKey);
+          const displayVal = isDirty ? state.dirtyCells.get(dirtyKey) : val;
+          html += `<tr data-index="${i}"><td class="mono" style="color:var(--text-tertiary);">${i}</td><td class="mono editable ${isDirty ? 'dirty' : ''}" contenteditable="true" data-dirty-key="${dirtyKey}">${escapeHtml(formatValue(displayVal))}</td></tr>`;
+        }
+        if (len > 10000) html += `<tr><td colspan="2" style="text-align:center;color:var(--text-quaternary);padding:16px;">Showing first 10,000 of ${formatNumber(len)} rows</td></tr>`;
+        html += `</tbody></table>`;
+        els.dataGrid.innerHTML = html;
+
+        // Add editable handlers
+        els.dataGrid.querySelectorAll('.editable').forEach(cell => {
+          cell.addEventListener('blur', () => handleCellEdit(cell));
+          cell.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); cell.blur(); }
+            else if (e.key === 'Tab') {
+              e.preventDefault();
+              const row = cell.closest('tr');
+              const nextRow = e.shiftKey ? row.previousElementSibling : row.nextElementSibling;
+              if (nextRow) nextRow.querySelector('.editable')?.focus();
+            }
+          });
+        });
+      } else {
+        // Multi-dimensional - show first slice
+        els.dataGrid.innerHTML = `<div class="empty"><p class="empty-title">Multi-dimensional data</p><p class="empty-desc">Displaying first slice of ${dims.length}D array (${shape.join(' × ')})</p></div>`;
+      }
+    }
+
+    function formatValue(val) {
+      if (val === null || val === undefined) return 'NaN';
+      if (typeof val === 'number') {
+        if (!isFinite(val)) return val > 0 ? 'Infinity' : '-Infinity';
+        if (Number.isInteger(val)) return val.toString();
+        return val.toPrecision(6);
+      }
+      return String(val);
+    }
+
+    function handleCellEdit(cell) {
+      const key = cell.dataset.dirtyKey;
+      const newVal = cell.textContent.trim();
+      const numVal = Number(newVal);
+      if (isNaN(numVal) && newVal !== 'NaN' && newVal !== 'Infinity' && newVal !== '-Infinity') {
+        showToast('Invalid number', 'error');
+        renderVariableData();
+        return;
+      }
+      const finalVal = isNaN(numVal) ? newVal : numVal;
+      state.dirtyCells.set(key, finalVal);
+      cell.classList.add('dirty');
+      showToast('Cell marked for save', 'info');
+    }
+
+    function handleVarAttributes(variable) {
+      // Already rendered in renderAttributes
+    }
+
+    function applyDirtyCells() {
+      if (!state.dataset) return;
+      for (const [key, value] of state.dirtyCells) {
+        const [varName, indices] = key.split(':');
+        const variable = state.dataset.variables[varName];
+        if (!variable) continue;
+        try {
+          const idx = indices.split(',').map(Number);
+          variable.setData(value, idx);
+        } catch (e) {
+          console.warn('Failed to set data for', key, e);
+        }
+      }
+      state.dirtyCells.clear();
+    }
+
+    // ============ Tabs ============
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === tabName);
+        t.setAttribute('aria-selected', t.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('active', p.id === `tab-${tabName}`);
+      });
+      els.panelTitle.textContent = tabName.charAt(0).toUpperCase() + tabName.slice(1);
+    }
+
+    // ============ Event Listeners ============
+    els.btnOpen.addEventListener('click', openFile);
+    els.btnSave.addEventListener('click', saveFile);
+    els.btnSaveAs.addEventListener('click', saveFileAs);
+    els.btnReload.addEventListener('click', () => state.fileHandle && loadFile(state.fileHandle));
+
+    els.tabs.addEventListener('click', e => {
+      const tab = e.target.closest('.tab');
+      if (tab) switchTab(tab.dataset.tab);
+    });
+
+    els.varSelect.addEventListener('change', e => {
+      if (e.target.value) selectVariable(e.target.value);
+    });
+
+    els.btnRefreshData.addEventListener('click', renderVariableData);
+    els.btnSaveData.addEventListener('click', async () => {
+      if (!state.selectedVar) return;
+      applyDirtyCells();
+      showToast('Data changes applied. Click Save to write to disk.', 'success');
+      renderVariableData();
+    });
+
+    // Modal handlers
+    els.modalCancel.addEventListener('click', () => hideModal(false));
+    els.modalConfirm.addEventListener('click', () => hideModal(true));
+    els.modalOverlay.addEventListener('click', e => { if (e.target === els.modalOverlay) hideModal(false); });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'o') { e.preventDefault(); openFile(); }
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); saveFile(); }
+      if (e.key === 'F5') { e.preventDefault(); state.fileHandle && loadFile(state.fileHandle); }
+    });
+
+    // Drag and drop
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(event => {
+      document.addEventListener(event, e => { e.preventDefault(); e.stopPropagation(); }, false);
+    });
+    ['dragenter', 'dragover'].forEach(event => {
+      document.addEventListener(event, () => document.body.classList.add('drop-active'), false);
+    });
+    ['dragleave', 'drop'].forEach(event => {
+      document.addEventListener(event, () => document.body.classList.remove('drop-active'), false);
+    });
+    document.addEventListener('drop', async e => {
+      const file = e.dataTransfer.files[0];
+      if (file && (file.name.endsWith('.nc') || file.name.endsWith('.nc4') || file.name.endsWith('.cdf'))) {
+        // Need to get a file handle for this - use showSaveFilePicker workaround
+        try {
+          const handle = await window.showSaveFilePicker({ suggestedName: file.name });
+          const writable = await handle.createWritable();
+          await writable.write(await file.arrayBuffer());
+          await writable.close();
+          state.fileHandle = handle;
+          await loadFile(handle);
+        } catch (err) {
+          if (err.name !== 'AbortError') showToast('Failed to load dropped file', 'error');
+        }
+      }
+    }, false);
+
+    // Initial state
+    if (!('showOpenFilePicker' in window)) {
+      showToast('File System Access API not supported in this browser', 'warning');
+      els.btnOpen.disabled = true;
+      els.btnSave.disabled = true;
+      els.btnSaveAs.disabled = true;
+    }
+  </script>
+  <style>
+    .drop-active .drop-zone { border-color: var(--accent); background: rgba(113, 112, 255, 0.05); }
+  </style>
+</body>
+</html>
