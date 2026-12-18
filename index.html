@@ -816,7 +816,7 @@
     }
 
     function createGrid() {
-      gridGroup.clear();
+      while (gridGroup.children.length > 0) gridGroup.remove(gridGroup.children[0]);
 
       const size = 200;
       const divisions = 20;
@@ -1143,7 +1143,7 @@
       for (const rawLine of lines) {
         lineNum++;
         const line = rawLine.trim();
-        if (!line || line.startsWith(';') || line.startsWith('(')) {
+        if (!line || typeof line !== 'string' || line.startsWith(';') || line.startsWith('(')) {
           parsed.push({ lineNum, raw: rawLine, type: 'comment', original: rawLine });
           continue;
         }
@@ -1250,8 +1250,8 @@
     function plotToolpath() {
       if (!parsedGcode.length) return;
 
-      toolpathGroup.clear();
-      rapidGroup.clear();
+      while (toolpathGroup.children.length > 0) toolpathGroup.remove(toolpathGroup.children[0]);
+      while (rapidGroup.children.length > 0) rapidGroup.remove(rapidGroup.children[0]);
 
       let lastPos = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 };
       let modalState = { motion: 'G0', plane: 'XY', distance: 'abs', units: 'mm' };
@@ -1325,13 +1325,13 @@
         }
 
         // Update modal state
-        if (cmd.code.startsWith('G')) {
+        if (cmd.code && typeof cmd.code === 'string' && cmd.code.startsWith('G')) {
           const g = parseInt(cmd.code.slice(1));
           if ([0,1,2,3].includes(g)) modalState.motion = `G${g}`;
           if ([17,18,19].includes(g)) modalState.plane = g === 17 ? 'XY' : g === 18 ? 'ZX' : 'YZ';
           if ([20,21].includes(g)) modalState.units = g === 20 ? 'in' : 'mm';
           if ([90,91].includes(g)) modalState.distance = g === 90 ? 'abs' : 'inc';
-        } else if (cmd.code.startsWith('M')) {
+        } else if (cmd.code && typeof cmd.code === 'string' && cmd.code.startsWith('M')) {
           const m = parseInt(cmd.code.slice(1));
           if ([3,4,5].includes(m)) modalState.spindle = m === 3 ? 'CW' : m === 4 ? 'CCW' : 0;
         }
@@ -1408,7 +1408,7 @@
       if (cmd.type === 'rapid' || cmd.type === 'feed') {
         // Animate tool movement
         animateTool(cmd);
-      } else if (cmd.code.startsWith('M')) {
+      } else if (cmd.code && typeof cmd.code === 'string' && cmd.code.startsWith('M')) {
         const m = parseInt(cmd.code.slice(1));
         if (m === 3) spindleSpeed = 'CW';
         else if (m === 4) spindleSpeed = 'CCW';
@@ -1630,7 +1630,7 @@ M30
     els.btnNew.addEventListener('click', () => { gcodeContent = ''; parsedGcode = []; fileHandle = null; plotToolpath(); showToast('New file', 'info'); });
     els.btnSample.addEventListener('click', loadSample);
     els.btnPlot.addEventListener('click', plotToolpath);
-    els.btnClearPlot.addEventListener('click', () => { toolpathGroup.clear(); rapidGroup.clear(); showToast('Plot cleared', 'info'); });
+    els.btnClearPlot.addEventListener('click', () => { while (toolpathGroup.children.length > 0) toolpathGroup.remove(toolpathGroup.children[0]); while (rapidGroup.children.length > 0) rapidGroup.remove(rapidGroup.children[0]); showToast('Plot cleared', 'info'); });
     els.btnFullscreen.addEventListener('click', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); });
 
     els.ctrlPlay.addEventListener('click', playPauseToggle);
