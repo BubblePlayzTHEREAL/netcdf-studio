@@ -816,7 +816,7 @@
     }
 
     function createGrid() {
-      gridGroup.clear();
+      while (gridGroup.children.length) { gridGroup.remove(gridGroup.children[0]); };
 
       const size = 200;
       const divisions = 20;
@@ -1250,8 +1250,8 @@
     function plotToolpath() {
       if (!parsedGcode.length) return;
 
-      toolpathGroup.clear();
-      rapidGroup.clear();
+      while (toolpathGroup.children.length) { toolpathGroup.remove(toolpathGroup.children[0]); };
+      while (rapidGroup.children.length) { rapidGroup.remove(rapidGroup.children[0]); };
 
       let lastPos = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 };
       let modalState = { motion: 'G0', plane: 'XY', distance: 'abs', units: 'mm' };
@@ -1630,7 +1630,7 @@ M30
     els.btnNew.addEventListener('click', () => { gcodeContent = ''; parsedGcode = []; fileHandle = null; plotToolpath(); showToast('New file', 'info'); });
     els.btnSample.addEventListener('click', loadSample);
     els.btnPlot.addEventListener('click', plotToolpath);
-    els.btnClearPlot.addEventListener('click', () => { toolpathGroup.clear(); rapidGroup.clear(); showToast('Plot cleared', 'info'); });
+    els.btnClearPlot.addEventListener('click', () => { while (toolpathGroup.children.length) { toolpathGroup.remove(toolpathGroup.children[0]); }; while (rapidGroup.children.length) { rapidGroup.remove(rapidGroup.children[0]); }; showToast('Plot cleared', 'info'); });
     els.btnFullscreen.addEventListener('click', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); });
 
     els.ctrlPlay.addEventListener('click', playPauseToggle);
