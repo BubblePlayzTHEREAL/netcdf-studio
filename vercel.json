@@ -1,6 +1,6 @@
 {
   "name": "netcdf-studio",
-  "framework": "other",
+  "framework": "vite",
   "buildCommand": "echo 'Static site - no build needed'",
   "outputDirectory": ".",
   "devCommand": "npx serve .",
@@ -22,6 +22,6 @@
     }
   ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/NetCDF-Studio.html" }
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
