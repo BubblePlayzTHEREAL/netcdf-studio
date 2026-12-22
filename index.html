@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GCode Studio — GCode Viewer & Machine Simulator</title>
+  <title>NC Viewer Pro — GCode Viewer & Machine Simulator</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <style>
@@ -69,7 +69,6 @@
       -moz-osx-font-smoothing: grayscale;
     }
 
-    /* Layout */
     .app {
       display: grid;
       grid-template-rows: var(--header-h) var(--toolbar-h) 1fr;
@@ -78,7 +77,6 @@
       width: 100vw;
     }
 
-    /* Header */
     header {
       grid-column: 1 / -1;
       background: var(--bg-panel);
@@ -141,7 +139,6 @@
     .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: white; }
     .btn-icon { padding: 6px; border-radius: var(--radius-sm); }
 
-    /* Toolbar */
     .toolbar {
       grid-column: 1 / -1;
       height: var(--toolbar-h);
@@ -176,7 +173,6 @@
 
     .toolbar-spacer { flex: 1; }
 
-    /* Sidebar */
     .sidebar {
       background: var(--bg-panel);
       border-right: 1px solid var(--border-subtle);
@@ -253,16 +249,14 @@
     .select { width: 100%; padding: 8px 10px; border: 1px solid var(--border-standard); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary); font-family: inherit; font-size: 12px; margin-top: 6px; }
     .select:focus { outline: none; border-color: var(--accent); }
 
-    /* Main Canvas */
     .main-canvas {
       position: relative;
       background: var(--bg-deep);
       overflow: hidden;
     }
 
-    #three-canvas { width: 100%; height: 100%; display: block; }
+    #threeCanvas { width: 100%; height: 100%; display: block; }
 
-    /* ViewCube */
     .viewcube {
       position: absolute;
       top: 60px;
@@ -278,7 +272,6 @@
     .viewcube:hover { opacity: 1; pointer-events: auto; }
     .viewcube canvas { width: 100%; height: 100%; display: block; }
 
-    /* Controls Overlay */
     .controls-overlay {
       position: absolute;
       bottom: 20px;
@@ -314,7 +307,6 @@
 
     .ctrl-btn.playing { color: var(--accent); }
 
-    /* Status Bar */
     .status-bar {
       grid-column: 1 / -1;
       height: 28px;
@@ -334,7 +326,6 @@
     .status-connected { color: var(--success); }
     .status-disconnected { color: var(--text-quaternary); }
 
-    /* Toasts */
     .toast-container { position: fixed; bottom: 60px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
     .toast { padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-standard); box-shadow: var(--shadow-dialog); display: flex; align-items: center; gap: 8px; min-width: 260px; max-width: 380px; animation: slideIn 200ms ease; pointer-events: auto; }
     @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
@@ -343,7 +334,6 @@
     .toast.warning { border-left: 3px solid var(--warning); }
     .toast.info { border-left: 3px solid var(--accent); }
 
-    /* Modal */
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: all 200ms ease; }
     .modal-overlay.open { opacity: 1; visibility: visible; }
     .modal { background: var(--bg-surface); border: 1px solid var(--border-standard); border-radius: var(--radius-xl); padding: 24px; width: 100%; max-width: 480px; box-shadow: var(--shadow-dialog); transform: scale(0.95); transition: transform 200ms ease; }
@@ -352,7 +342,6 @@
     .modal-desc { font-size: 14px; color: var(--text-tertiary); margin-bottom: 24px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
-    /* Settings Panel (right side) */
     .settings-panel {
       width: 280px;
       background: var(--bg-panel);
@@ -362,13 +351,11 @@
       overflow: hidden;
     }
 
-    /* Scrollbar */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-solid); border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--border-standard); }
 
-    /* Responsive */
     @media (max-width: 1200px) {
       .app { grid-template-columns: 1fr; grid-template-rows: var(--header-h) var(--toolbar-h) 1fr; }
       .sidebar { position: fixed; left: 0; top: calc(var(--header-h) + var(--toolbar-h)); bottom: 28px; width: 280px; z-index: 200; transform: translateX(-100%); transition: transform 250ms ease; border-right: none; box-shadow: var(--shadow-dialog); }
@@ -382,16 +369,15 @@
 </head>
 <body>
   <div class="app">
-    <!-- Header -->
     <header>
-      <a href="#" class="brand" aria-label="GCode Studio Home">
+      <div class="brand">
         <svg class="brand-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect x="4" y="4" width="24" height="24" rx="6" fill="currentColor"/>
           <path d="M10 12h12M10 16h8M10 20h6" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
         </svg>
-        <span class="brand-text">GCode Studio</span>
-        <span class="brand-badge">v1.0</span>
-      </a>
+        <span class="brand-text">NC Viewer Pro</span>
+        <span class="brand-badge">v2.0</span>
+      </div>
       <div class="header-actions">
         <button class="btn btn-icon" id="btnOpen" title="Open GCode file (Ctrl+O)" aria-label="Open file">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -405,12 +391,11 @@
           Save As
         </button>
         <button class="btn btn-icon" id="btnSettings" title="Settings" aria-label="Settings">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 1 4.6 9a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1 1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 1 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0-2.83l-.06-.06a1.65 1.65 0 0 0-.33-1.82 1.65 1.65 0 0 0-1.51-1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 1-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0-.33-1.82 1.65 1.65 0 0 0-1.51-1H15a2 2 0 0 1-2-2 2 2 0 0 1 2-2z"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 1 4.6 9a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1 1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 1 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1.51-1H15a2 2 0 0 1-2-2 2 2 0 0 1 2-2z"/></svg>
         </button>
       </div>
     </header>
 
-    <!-- Toolbar -->
     <div class="toolbar" id="toolbar">
       <div class="tool-group">
         <button class="tool-btn" id="btnNew" title="New File (Ctrl+N)" aria-label="New file">
@@ -444,7 +429,6 @@
       </div>
     </div>
 
-    <!-- Main Content -->
     <aside class="sidebar" id="sidebar" role="navigation" aria-label="Sidebar">
       <div class="sidebar-tabs">
         <button class="sidebar-tab active" data-tab="file">File</button>
@@ -511,14 +495,14 @@
         </div>
         <div class="panel-section">
           <div class="panel-title">Units</div>
-          <select id="selectUnits">
+          <select id="selectUnits" class="select">
             <option value="mm">Millimeters (G21)</option>
             <option value="in">Inches (G20)</option>
           </select>
         </div>
         <div class="panel-section">
           <div class="panel-title">Plane</div>
-          <select id="selectPlane">
+          <select id="selectPlane" class="select">
             <option value="XY">XY (G17)</option>
             <option value="ZX">ZX (G18)</option>
             <option value="YZ">YZ (G19)</option>
@@ -526,7 +510,7 @@
         </div>
         <div class="panel-section">
           <div class="panel-title">Distance Mode</div>
-          <select id="selectDistance">
+          <select id="selectDistance" class="select">
             <option value="abs">Absolute (G90)</option>
             <option value="inc">Incremental (G91)</option>
           </select>
@@ -534,7 +518,6 @@
       </div>
     </aside>
 
-    <!-- Main Canvas -->
     <main class="main-canvas" id="mainCanvas">
       <canvas id="threeCanvas"></canvas>
       <div class="viewcube" id="viewcube" aria-hidden="true"></div>
@@ -551,7 +534,6 @@
       </div>
     </main>
 
-    <!-- Settings Panel (Right) -->
     <aside class="settings-panel" id="settingsPanel" aria-label="Settings">
       <div style="padding: 16px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between;">
         <span style="font-size: 13px; font-weight: 510; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-tertiary);">Settings</span>
@@ -579,7 +561,7 @@
             <select class="select" id="selectOrbit"><option value="2">Right Click</option><option value="0">Left Click</option><option value="1">Middle Click</option></select>
           </div>
           <div style="margin-top: 8px;">
-            <label style="font: size: 12px; color: var(--text-tertiary); margin-bottom: 4px; display: block;">Zoom Camera</label>
+            <label style="font-size: 12px; color: var(--text-tertiary); margin-bottom: 4px; display: block;">Zoom Camera</label>
             <select class="select" id="selectZoom"><option value="1">Middle Click</option><option value="0">Left Click</option><option value="2">Right Click</option></select>
           </div>
         </div>
@@ -591,10 +573,8 @@
       </div>
     </aside>
 
-    <!-- Mobile overlays -->
     <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
 
-    <!-- Status Bar -->
     <div class="status-bar">
       <div class="status-left">
         <div class="status-item"><span class="status-dot" id="connDot"></span><span id="connText">Disconnected</span></div>
@@ -624,7 +604,6 @@
   </div>
 
   <script>
-    // ============ Three.js Scene Setup ============
     let scene, camera, renderer, controls;
     let toolpathGroup, rapidGroup, gridGroup, machineGroup;
     let gcodeLines = [];
@@ -644,7 +623,6 @@
     let diameterMode = false;
     let zUp = true;
 
-    // Settings
     let showGrid = true;
     let showRapid = true;
     let showPoints = false;
@@ -652,7 +630,6 @@
     let fiveAxis = false;
     let raycastEnabled = true;
 
-    // DOM Elements
     const els = {
       btnOpen: document.getElementById('btnOpen'),
       btnSave: document.getElementById('btnSave'),
@@ -684,12 +661,10 @@
       ctrlStepBack: document.getElementById('ctrlStepBack'),
       ctrlStepFwd: document.getElementById('ctrlStepFwd'),
       ctrlFwd: document.getElementById('ctrlFwd'),
-      ctrlStop: document.getElementById('ctrlStop'),
       toastContainer: document.getElementById('toastContainer'),
       modalOverlay: document.getElementById('modalOverlay'),
       modalCancel: document.getElementById('modalCancel'),
       modalConfirm: document.getElementById('modalConfirm'),
-      // DRO
       droX: document.getElementById('dro-x'),
       droY: document.getElementById('dro-y'),
       droZ: document.getElementById('dro-z'),
@@ -700,10 +675,8 @@
       droSpindle: document.getElementById('dro-spindle'),
       progressBar: document.getElementById('progressBar'),
       progressText: document.getElementById('progressText'),
-      // File
       fileInfo: document.getElementById('fileInfo'),
       gcodeStats: document.getElementById('gcodeStats'),
-      // Settings checkboxes
       cbZUp: document.getElementById('cbZUp'),
       cbDiameter: document.getElementById('cbDiameter'),
       selectUnits: document.getElementById('selectUnits'),
@@ -721,7 +694,6 @@
       selectZoom: document.getElementById('selectZoom'),
       cbRaycastExp: document.getElementById('cbRaycastExp'),
       cb3DMouseExp: document.getElementById('cb3DMouseExp'),
-      // Status
       connDot: document.getElementById('connDot'),
       connText: document.getElementById('connText'),
       fileStatus: document.getElementById('fileStatus'),
@@ -730,12 +702,10 @@
 
     let modalResolve = null;
 
-    // ============ Initialize Three.js ============
     function initThree() {
       const canvas = els.threeCanvas;
       const rect = canvas.getBoundingClientRect();
 
-      // Renderer
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
       renderer.setSize(rect.width, rect.height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -743,16 +713,13 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-      // Scene
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x08090a);
 
-      // Camera
       camera = new THREE.PerspectiveCamera(45, rect.width / rect.height, 0.1, 10000);
       camera.position.set(100, 100, 100);
       camera.lookAt(0, 0, 0);
 
-      // Controls
       controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.05;
@@ -761,7 +728,6 @@
       controls.maxDistance = 5000;
       controls.target.set(0, 0, 0);
 
-      // Lights
       const ambient = new THREE.AmbientLight(0xffffff, 0.6);
       scene.add(ambient);
 
@@ -782,7 +748,6 @@
       fillLight.position.set(-100, 50, -100);
       scene.add(fillLight);
 
-      // Groups
       toolpathGroup = new THREE.Group();
       toolpathGroup.name = 'toolpath';
       scene.add(toolpathGroup);
@@ -799,24 +764,24 @@
       machineGroup.name = 'machine';
       scene.add(machineGroup);
 
-      // Create grid
       createGrid();
-
-      // Create machine model
       createMachine();
-
-      // ViewCube
       createViewCube();
 
-      // Start render loop
       animate();
-
-      // Handle resize
       window.addEventListener('resize', onResize);
     }
 
+    function clearGroup(group) {
+      if (group) {
+        while (group.children.length > 0) {
+          group.remove(group.children[0]);
+        }
+      }
+    }
+
     function createGrid() {
-      while (gridGroup.children.length > 0) gridGroup.remove(gridGroup.children[0]);
+      clearGroup(gridGroup);
 
       const size = 200;
       const divisions = 20;
@@ -825,13 +790,12 @@
       gridHelper.material.transparent = true;
       gridGroup.add(gridHelper);
 
-      // Axis lines
       const axisLength = 150;
       const axisGeometry = new THREE.BufferGeometry();
       const axisVertices = new Float32Array([
-        0, 0, 0, axisLength, 0, 0,  // X - Red
-        0, 0, 0, 0, axisLength, 0,  // Y - Green
-        0, 0, 0, 0, 0, axisLength   // Z - Blue
+        0, 0, 0, axisLength, 0, 0,
+        0, 0, 0, 0, axisLength, 0,
+        0, 0, 0, 0, 0, axisLength
       ]);
       const axisColors = new Float32Array([
         1, 0.3, 0.3, 1, 0.3, 0.3,
@@ -844,7 +808,6 @@
       const axisLines = new THREE.LineSegments(axisGeometry, axisMaterial);
       gridGroup.add(axisLines);
 
-      // Labels
       const createLabel = (text, position, color) => {
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
@@ -868,7 +831,6 @@
     }
 
     function createMachine() {
-      // Simple machine representation - work envelope box
       const boxGeometry = new THREE.BoxGeometry(400, 400, 300);
       const boxEdges = new THREE.EdgesGeometry(boxGeometry);
       const boxMaterial = new THREE.LineBasicMaterial({ color: 0x23252a, transparent: true, opacity: 0.3 });
@@ -876,7 +838,6 @@
       boxLines.position.set(0, 0, 150);
       machineGroup.add(boxLines);
 
-      // Spindle representation
       const spindleGeo = new THREE.CylinderGeometry(8, 8, 40, 16);
       const spindleMat = new THREE.MeshStandardMaterial({ color: 0x373a3c, metalness: 0.8, roughness: 0.2 });
       const spindle = new THREE.Mesh(spindleGeo, spindleMat);
@@ -884,7 +845,6 @@
       spindle.castShadow = true;
       machineGroup.add(spindle);
 
-      // Tool holder
       const holderGeo = new THREE.CylinderGeometry(12, 10, 30, 16);
       const holderMat = new THREE.MeshStandardMaterial({ color: 0x4a4d50, metalness: 0.7, roughness: 0.3 });
       const holder = new THREE.Mesh(holderGeo, holderMat);
@@ -892,7 +852,6 @@
       holder.castShadow = true;
       machineGroup.add(holder);
 
-      // Tool
       const toolGeo = new THREE.CylinderGeometry(3, 3, 50, 12);
       const toolMat = new THREE.MeshStandardMaterial({ color: 0x2c2c2c, metalness: 0.9, roughness: 0.1 });
       const tool = new THREE.Mesh(toolGeo, toolMat);
@@ -900,7 +859,6 @@
       tool.castShadow = true;
       machineGroup.add(tool);
 
-      // Workpiece placeholder
       const wpGeo = new THREE.BoxGeometry(200, 150, 50);
       const wpEdges = new THREE.EdgesGeometry(wpGeo);
       const wpMat = new THREE.LineBasicMaterial({ color: 0x7170ff, transparent: true, opacity: 0.5 });
@@ -929,14 +887,12 @@
       vcControls.enableRotate = true;
       vcControls.autoRotate = false;
 
-      // Cube
       const cubeGeo = new THREE.BoxGeometry(80, 80, 80);
       const cubeEdges = new THREE.EdgesGeometry(cubeGeo);
       const cubeMat = new THREE.LineBasicMaterial({ color: 0x7170ff, transparent: true, opacity: 0.8 });
       const cube = new THREE.LineSegments(cubeEdges, cubeMat);
       vcScene.add(cube);
 
-      // Faces with labels
       const faces = [
         { normal: new THREE.Vector3(1, 0, 0), label: 'X', color: '#ff6b6b' },
         { normal: new THREE.Vector3(0, 1, 0), label: 'Y', color: '#6bff6b' },
@@ -968,25 +924,12 @@
         vcScene.add(sprite);
       });
 
-      // Sync viewcube with main camera
-      const syncViewCube = () => {
-        vcCamera.quaternion.copy(camera.quaternion);
-        vcControls.update();
-      };
+      window.vcRender = () => vcRenderer.render(vcScene, vcCamera);
+      window.vcSync = () => { vcCamera.quaternion.copy(camera.quaternion); vcControls.update(); };
 
-      const renderViewCube = () => {
-        vcRenderer.render(vcScene, vcCamera);
-      };
-
-      // Store for animation loop
-      window.vcRender = renderViewCube;
-      window.vcSync = syncViewCube;
-
-      // Click on viewcube faces to set view
+      container.style.pointerEvents = 'auto';
       let raycaster = new THREE.Raycaster();
       let mouse = new THREE.Vector2();
-      container.style.pointerEvents = 'auto';
-
       container.addEventListener('click', (e) => {
         const rect = container.getBoundingClientRect();
         mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1027,12 +970,9 @@
       }
     }
 
-    // Simple TWEEN implementation
     window.TWEEN = {
       tweens: [],
-      Easing: {
-        Quadratic: { Out: (k) => k * (2 - k) }
-      },
+      Easing: { Quadratic: { Out: (k) => k * (2 - k) } },
       add: function(tween) { this.tweens.push(tween); },
       remove: function(tween) { const i = this.tweens.indexOf(tween); if (i !== -1) this.tweens.splice(i, 1); },
       update: function(time) {
@@ -1055,30 +995,18 @@
       this.startTime = null;
     }
     TWEEN_Tween.prototype = {
-      to: function(properties, duration) {
-        this.valuesEnd = properties;
-        this.duration = duration || 1000;
-        return this;
-      },
-      easing: function(easing) {
-        this.easingFunction = easing;
-        return this;
-      },
+      to: function(properties, duration) { this.valuesEnd = properties; this.duration = duration || 1000; return this; },
+      easing: function(easing) { this.easingFunction = easing; return this; },
       start: function(time) {
         this.startTime = time || performance.now();
-        for (const key in this.valuesEnd) {
-          this.valuesStart[key] = this.object[key];
-        }
+        for (const key in this.valuesEnd) this.valuesStart[key] = this.object[key];
         TWEEN.add(this);
         return this;
       },
       update: function(time) {
         if (this.startTime === null) return true;
         const elapsed = time - this.startTime;
-        if (elapsed >= this.duration) {
-          Object.assign(this.object, this.valuesEnd);
-          return false;
-        }
+        if (elapsed >= this.duration) { Object.assign(this.object, this.valuesEnd); return false; }
         const progress = this.easingFunction(elapsed / this.duration);
         for (const key in this.valuesEnd) {
           const start = this.valuesStart[key];
@@ -1089,30 +1017,17 @@
       }
     };
 
-    function createMachine() {
-      // Simplified for brevity - actual implementation above
-    }
-
     function animate() {
       animationId = requestAnimationFrame(animate);
-
       const time = performance.now();
       TWEEN.update(time);
-
       if (controls) controls.update();
       if (window.vcSync) window.vcSync();
       if (window.vcRender) window.vcRender();
-
-      // Update playback
-      if (isPlaying) {
-        playStep();
-      }
-
-      // Update render stats
+      if (isPlaying) playStep();
       if (renderer.info) {
         els.renderStats.textContent = `${renderer.info.render.triangles} tris | ${renderer.info.render.calls} calls | ${(renderer.info.memory.geometries / 1024).toFixed(1)} MB`;
       }
-
       renderer.render(scene, camera);
     }
 
@@ -1125,30 +1040,20 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     }
 
-    // ============ GCode Parser ============
     function parseGCode(content) {
       const lines = content.split('\n');
       const parsed = [];
       let lineNum = 0;
-      let modalState = {
-        motion: 'G0',
-        plane: 'XY',
-        distance: 'abs',
-        units: 'mm',
-        feedRate: 0,
-        spindle: 0,
-        tool: 0
-      };
+      let modalState = { motion: 'G0', plane: 'XY', distance: 'abs', units: 'mm', feedRate: 0, spindle: 0, tool: 0 };
 
       for (const rawLine of lines) {
         lineNum++;
-        const line = rawLine.trim();
-        if (!line || typeof line !== 'string' || line.startsWith(';') || line.startsWith('(')) {
+        const line = rawLine && typeof rawLine === 'string' ? rawLine.trim() : '';
+        if (!line || line.startsWith(';') || line.startsWith('(')) {
           parsed.push({ lineNum, raw: rawLine, type: 'comment', original: rawLine });
           continue;
         }
 
-        // Parse GCode
         const match = line.match(/^([GM])(\d+)(.*)/i);
         if (!match) {
           parsed.push({ lineNum, raw: rawLine, type: 'unknown', original: rawLine });
@@ -1181,12 +1086,7 @@
             case 19: modalState.plane = 'YZ'; description = 'YZ plane'; break;
             case 20: modalState.units = 'in'; description = 'Inches'; break;
             case 21: modalState.units = 'mm'; description = 'Millimeters'; break;
-            case 28: case 28.1: description = 'Home'; break;
-            case 28.2: description = 'Home'; break;
-            case 28.3: description = 'Home'; break;
-            case 28.4: description = 'Home'; break;
-            case 28.5: description = 'Home'; break;
-            case 28.6: description = 'Home'; break;
+            case 28: case 28.1: case 28.2: case 28.3: case 28.4: case 28.5: case 28.6: description = 'Home'; break;
             case 30: description = 'End program'; break;
             case 40: description = 'Cancel cutter comp'; break;
             case 41: description = 'Cutter comp left'; break;
@@ -1195,8 +1095,7 @@
             case 44: description = 'Tool length comp -'; break;
             case 49: description = 'Cancel tool length comp'; break;
             case 53: description = 'Machine coords'; break;
-            case 54: case 55: case 56: case 57: case 58: case 59:
-              description = `Work offset G${code}`; break;
+            case 54: case 55: case 56: case 57: case 58: case 59: description = `Work offset G${code}`; break;
             case 61: description = 'Exact stop'; break;
             case 64: description = 'Continuous path'; break;
             case 80: description = 'Cancel canned cycle'; break;
@@ -1246,12 +1145,19 @@
       return parsed;
     }
 
-    // ============ Toolpath Visualization ============
+    function clearGroup(group) {
+      if (group) {
+        while (group.children.length > 0) {
+          group.remove(group.children[0]);
+        }
+      }
+    }
+
     function plotToolpath() {
       if (!parsedGcode.length) return;
 
-      while (toolpathGroup.children.length > 0) toolpathGroup.remove(toolpathGroup.children[0]);
-      while (rapidGroup.children.length > 0) rapidGroup.remove(rapidGroup.children[0]);
+      clearGroup(toolpathGroup);
+      clearGroup(rapidGroup);
 
       let lastPos = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 };
       let modalState = { motion: 'G0', plane: 'XY', distance: 'abs', units: 'mm' };
@@ -1285,26 +1191,17 @@
             if (args.C !== undefined) newPos.c += args.C;
           }
 
-          // Apply diameter mode
           if (diameterMode && args.X !== undefined) {
             newPos.x = newPos.x / 2;
           }
 
-          // Unit conversion
           let x = newPos.x, y = newPos.y, z = newPos.z;
-          if (modalState.units === 'in') {
-            x *= 25.4; y *= 25.4; z *= 25.4;
-          }
+          if (modalState.units === 'in') { x *= 25.4; y *= 25.4; z *= 25.4; }
 
-          // Plane handling
           let vx = x, vy = y, vz = z;
           if (modalState.plane === 'ZX') { vx = x; vy = z; vz = y; }
           else if (modalState.plane === 'YZ') { vx = z; vy = x; vz = y; }
 
-          const start = new THREE.Vector3(lastPos.x, lastPos.y, lastPos.z);
-          const end = new THREE.Vector3(vx, vy, vz);
-
-          // Convert start to same coordinate system
           let sx = lastPos.x, sy = lastPos.y, sz = lastPos.z;
           if (modalState.units === 'in') { sx *= 25.4; sy *= 25.4; sz *= 25.4; }
           if (modalState.plane === 'ZX') { sx = lastPos.x; sy = lastPos.z; sz = lastPos.y; }
@@ -1324,7 +1221,6 @@
           lastPos = { ...newPos };
         }
 
-        // Update modal state
         if (cmd.code && typeof cmd.code === 'string' && cmd.code.startsWith('G')) {
           const g = parseInt(cmd.code.slice(1));
           if ([0,1,2,3].includes(g)) modalState.motion = `G${g}`;
@@ -1337,26 +1233,24 @@
         }
       }
 
-      // Create geometries
       if (rapidPoints.length > 0) {
         const geo = new THREE.BufferGeometry().setFromPoints(rapidPoints);
-        const line = new THREE.LineSegments(geo, rapidMaterial);
+        const line = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xf59e0b, linewidth: 1, transparent: true, opacity: 0.5, dashSize: 5, gapSize: 3 }));
         rapidGroup.add(line);
       }
 
       if (feedPoints.length > 0) {
         const geo = new THREE.BufferGeometry().setFromPoints(feedPoints);
-        const line = new THREE.LineSegments(geo, feedMaterial);
+        const line = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x7170ff, linewidth: 2, transparent: true, opacity: 0.8 }));
         toolpathGroup.add(line);
       }
 
       if (showPoints && pointPositions.length > 0) {
         const geo = new THREE.BufferGeometry().setFromPoints(pointPositions);
-        const points = new THREE.Points(geo, pointMaterial);
+        const points = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x10b981, size: 3, sizeAttenuation: false }));
         toolpathGroup.add(points);
       }
 
-      // Add start/end markers
       if (feedPoints.length > 0) {
         const startGeo = new THREE.SphereGeometry(3, 8, 8);
         const startMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
@@ -1371,7 +1265,6 @@
         toolpathGroup.add(endMesh);
       }
 
-      // Fit camera to toolpath
       if (feedPoints.length > 0 || rapidPoints.length > 0) {
         const allPoints = [...feedPoints, ...rapidPoints];
         const box = new THREE.Box3().setFromPoints(allPoints);
@@ -1387,26 +1280,17 @@
       }
     }
 
-    // ============ Playback ============
     function playStep() {
-      if (currentLine >= parsedGcode.length) {
-        pausePlayback();
-        return;
-      }
-
+      if (currentLine >= parsedGcode.length) { pausePlayback(); return; }
       const cmd = parsedGcode[currentLine];
       executeCommand(cmd);
       currentLine++;
       updateProgress();
-
-      if (currentLine >= parsedGcode.length) {
-        pausePlayback();
-      }
+      if (currentLine >= parsedGcode.length) pausePlayback();
     }
 
     function executeCommand(cmd) {
       if (cmd.type === 'rapid' || cmd.type === 'feed') {
-        // Animate tool movement
         animateTool(cmd);
       } else if (cmd.code && typeof cmd.code === 'string' && cmd.code.startsWith('M')) {
         const m = parseInt(cmd.code.slice(1));
@@ -1418,7 +1302,6 @@
     }
 
     function animateTool(cmd) {
-      // Simplified - just update position immediately for now
       const args = cmd.args;
       if (args.X !== undefined) currentPosition.x = args.X;
       if (args.Y !== undefined) currentPosition.y = args.Y;
@@ -1448,50 +1331,17 @@
 
     function playPauseToggle() {
       isPlaying = !isPlaying;
-      if (isPlaying) {
-        els.playIcon.style.display = 'none';
-        els.pauseIcon.style.display = 'block';
-        els.ctrlPlay.classList.add('playing');
-      } else {
-        els.playIcon.style.display = 'block';
-        els.pauseIcon.style.display = 'none';
-        els.ctrlPlay.classList.remove('playing');
-      }
+      if (isPlaying) { els.playIcon.style.display = 'none'; els.pauseIcon.style.display = 'block'; els.ctrlPlay.classList.add('playing'); }
+      else { els.playIcon.style.display = 'block'; els.pauseIcon.style.display = 'none'; els.ctrlPlay.classList.remove('playing'); }
     }
 
-    function pausePlayback() {
-      isPlaying = false;
-      els.playIcon.style.display = 'block';
-      els.pauseIcon.style.display = 'none';
-      els.ctrlPlay.classList.remove('playing');
-    }
+    function pausePlayback() { isPlaying = false; els.playIcon.style.display = 'block'; els.pauseIcon.style.display = 'none'; els.ctrlPlay.classList.remove('playing'); }
 
-    function rewindPlayback() {
-      currentLine = 0;
-      currentPosition = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 };
-      feedRate = 0;
-      spindleSpeed = 0;
-      updateDRO();
-      updateProgress();
-      plotToolpath(); // Re-plot to show full path
-    }
+    function rewindPlayback() { currentLine = 0; currentPosition = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 }; feedRate = 0; spindleSpeed = 0; updateDRO(); updateProgress(); plotToolpath(); }
 
-    function stepForward() {
-      if (currentLine < parsedGcode.length) {
-        playStep();
-      }
-    }
+    function stepForward() { if (currentLine < parsedGcode.length) playStep(); }
+    function stepBackward() { if (currentLine > 0) { currentLine--; plotToolpath(); updateProgress(); } }
 
-    function stepBackward() {
-      if (currentLine > 0) {
-        currentLine--;
-        // Re-plot up to current line
-        plotToolpath();
-        updateProgress();
-      }
-    }
-
-    // ============ File Handling ============
     async function openFile() {
       try {
         const [handle] = await window.showOpenFilePicker({
@@ -1500,9 +1350,7 @@
         });
         fileHandle = handle;
         await loadFile(handle);
-      } catch (e) {
-        if (e.name !== 'AbortError') showToast('Failed to open file: ' + e.message, 'error');
-      }
+      } catch (e) { if (e.name !== 'AbortError') showToast('Failed to open file: ' + e.message, 'error'); }
     }
 
     async function loadFile(handle) {
@@ -1532,48 +1380,20 @@
 
     async function saveFile() {
       if (!fileHandle) return;
-      try {
-        showToast('Saving...', 'info');
-        const writable = await fileHandle.createWritable();
-        await writable.write(gcodeContent);
-        await writable.close();
-        showToast('File saved successfully', 'success');
-      } catch (e) {
-        showToast('Save failed: ' + e.message, 'error');
-      }
+      try { showToast('Saving...', 'info'); const writable = await fileHandle.createWritable(); await writable.write(gcodeContent); await writable.close(); showToast('File saved successfully', 'success'); }
+      catch (e) { showToast('Save failed: ' + e.message, 'error'); }
     }
 
     async function saveFileAs() {
       try {
-        const handle = await window.showSaveFilePicker({
-          suggestedName: 'program.gcode',
-          types: [{ description: 'GCode Files', accept: { 'text/plain': ['.gcode', '.nc', '.ngc'] } }]
-        });
+        const handle = await window.showSaveFilePicker({ suggestedName: 'program.gcode', types: [{ description: 'GCode Files', accept: { 'text/plain': ['.gcode', '.nc', '.ngc'] } }] });
         fileHandle = handle;
         await saveFile();
-      } catch (e) {
-        if (e.name !== 'AbortError') showToast('Save as failed: ' + e.message, 'error');
-      }
+      } catch (e) { if (e.name !== 'AbortError') showToast('Save as failed: ' + e.message, 'error'); }
     }
 
     function loadSample() {
-      const sample = `%
-O1000 (Sample Program)
-G21 (mm)
-G90 (Absolute)
-G17 (XY Plane)
-G0 X0 Y0 Z10
-G0 X50 Y50
-G1 Z-5 F500
-G1 X100 Y50 F1000
-G1 X100 Y100
-G1 X50 Y100
-G1 X50 Y50
-G0 Z10
-G0 X0 Y0
-M30
-%
-`;
+      const sample = `%\nO1000 (Sample Program)\nG21 (mm)\nG90 (Absolute)\nG17 (XY Plane)\nG0 X0 Y0 Z10\nG0 X50 Y50\nG1 Z-5 F500\nG1 X100 Y50 F1000\nG1 X100 Y100\nG1 X50 Y100\nG1 X50 Y50\nG0 Z10\nG0 X0 Y0\nM30\n%\n`;
       gcodeContent = sample;
       parsedGcode = parseGCode(gcodeContent);
       fileHandle = null;
@@ -1581,56 +1401,27 @@ M30
       els.fileInfo.textContent = 'Sample Program (unsaved)';
       els.fileStatus.textContent = 'Sample Program';
       els.gcodeStats.textContent = `${parsedGcode.length} lines`;
-      els.btnSave.disabled = false;
-      els.btnSaveAs.disabled = false;
-      els.btnPlot.disabled = false;
+      els.btnSave.disabled = false; els.btnSaveAs.disabled = false; els.btnPlot.disabled = false;
 
-      currentLine = 0;
-      currentPosition = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 };
-      feedRate = 0;
-      spindleSpeed = 0;
-      updateDRO();
-      updateProgress();
-      plotToolpath();
+      currentLine = 0; currentPosition = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 }; feedRate = 0; spindleSpeed = 0;
+      updateDRO(); updateProgress(); plotToolpath();
       showToast('Sample program loaded', 'success');
     }
 
-    // ============ UI Helpers ============
     function showLoading(text) { els.loadingText.textContent = text; els.loadingOverlay.style.display = 'flex'; }
     function hideLoading() { els.loadingOverlay.style.display = 'none'; }
-    function showToast(message, type = 'info') {
-      const toast = document.createElement('div');
-      toast.className = `toast ${type}`;
-      toast.textContent = message;
-      els.toastContainer.appendChild(toast);
-      setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(20px)'; setTimeout(() => toast.remove(), 200); }, 4000);
-    }
-    function showModal(title, desc) {
-      return new Promise(resolve => {
-        modalResolve = resolve;
-        els.modalTitle.textContent = title;
-        els.modalDesc.textContent = desc;
-        els.modalOverlay.classList.add('open');
-      });
-    }
-    function hideModal(result) {
-      els.modalOverlay.classList.remove('open');
-      if (modalResolve) { modalResolve(result); modalResolve = null; }
-    }
-    function formatBytes(bytes) {
-      if (bytes < 1024) return bytes + ' B';
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-    }
+    function showToast(message, type = 'info') { const toast = document.createElement('div'); toast.className = `toast ${type}`; toast.textContent = message; els.toastContainer.appendChild(toast); setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(20px)'; setTimeout(() => toast.remove(), 200); }, 4000); }
+    function showModal(title, desc) { return new Promise(resolve => { modalResolve = resolve; els.modalTitle.textContent = title; els.modalDesc.textContent = desc; els.modalOverlay.classList.add('open'); }); }
+    function hideModal(result) { els.modalOverlay.classList.remove('open'); if (modalResolve) { modalResolve(result); modalResolve = null; } }
+    function formatBytes(bytes) { if (bytes < 1024) return bytes + ' B'; if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'; return (bytes / (1024 * 1024)).toFixed(1) + ' MB'; }
 
-    // ============ Event Listeners ============
     els.btnOpen.addEventListener('click', openFile);
     els.btnSave.addEventListener('click', saveFile);
     els.btnSaveAs.addEventListener('click', saveFileAs);
     els.btnNew.addEventListener('click', () => { gcodeContent = ''; parsedGcode = []; fileHandle = null; plotToolpath(); showToast('New file', 'info'); });
     els.btnSample.addEventListener('click', loadSample);
     els.btnPlot.addEventListener('click', plotToolpath);
-    els.btnClearPlot.addEventListener('click', () => { while (toolpathGroup.children.length > 0) toolpathGroup.remove(toolpathGroup.children[0]); while (rapidGroup.children.length > 0) rapidGroup.remove(rapidGroup.children[0]); showToast('Plot cleared', 'info'); });
+    els.btnClearPlot.addEventListener('click', () => { clearGroup(toolpathGroup); clearGroup(rapidGroup); showToast('Plot cleared', 'info'); });
     els.btnFullscreen.addEventListener('click', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); });
 
     els.ctrlPlay.addEventListener('click', playPauseToggle);
@@ -1642,17 +1433,8 @@ M30
     els.btnSettings.addEventListener('click', () => { els.settingsPanel.classList.add('open'); });
     els.btnCloseSettings.addEventListener('click', () => { els.settingsPanel.classList.remove('open'); });
 
-    // Sidebar tabs
-    els.sidebarTabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        els.sidebarTabs.forEach(t => t.classList.remove('active'));
-        els.sidebarPanels.forEach(p => p.classList.remove('active'));
-        tab.classList.add('active');
-        document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
-      });
-    });
+    els.sidebarTabs.forEach(tab => { tab.addEventListener('click', () => { els.sidebarTabs.forEach(t => t.classList.remove('active')); els.sidebarPanels.forEach(p => p.classList.remove('active')); tab.classList.add('active'); document.getElementById('panel-' + tab.dataset.tab).classList.add('active'); }); });
 
-    // Settings sync
     els.cbZUp.addEventListener('change', (e) => { zUp = e.target.checked; showToast(zUp ? 'Z-Up (Vertical)' : 'Y-Up (Horizontal)', 'info'); });
     els.cbDiameter.addEventListener('change', (e) => { diameterMode = e.target.checked; showToast(diameterMode ? 'Diameter mode ON' : 'Diameter mode OFF', 'info'); plotToolpath(); });
     els.selectUnits.addEventListener('change', (e) => { units = e.target.value; showToast(`Units: ${e.target.value}`, 'info'); plotToolpath(); });
@@ -1665,7 +1447,6 @@ M30
     els.cbHidePath.addEventListener('change', (e) => { hidePath = e.target.checked; });
     els.cbFiveAxis.addEventListener('change', (e) => { fiveAxis = e.target.checked; });
 
-    // Raycast sync
     const syncRaycast = (e) => { raycastEnabled = e.target.checked; els.cbRaycast.checked = e.target.checked; els.cbRaycastExp.checked = e.target.checked; };
     els.cbRaycast.addEventListener('change', syncRaycast);
     els.cbRaycastExp.addEventListener('change', syncRaycast);
@@ -1674,485 +1455,456 @@ M30
     els.cb3DMouse.addEventListener('change', sync3DMouse);
     els.cb3DMouseExp.addEventListener('change', sync3DMouse);
 
-    // Camera control selects
     els.selectPan.addEventListener('change', (e) => { controls.mouseButtons.PAN = parseInt(e.target.value); });
     els.selectOrbit.addEventListener('change', (e) => { controls.mouseButtons.ORBIT = parseInt(e.target.value); });
     els.selectZoom.addEventListener('change', (e) => { controls.mouseButtons.ZOOM = parseInt(e.target.value); });
 
-    // Modal
     els.modalCancel.addEventListener('click', () => hideModal(false));
     els.modalConfirm.addEventListener('click', () => hideModal(true));
     els.modalOverlay.addEventListener('click', e => { if (e.target === els.modalOverlay) hideModal(false); });
 
-    // Keyboard shortcuts
     document.addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
       if (e.key === ' ') { e.preventDefault(); playPauseToggle(); }
       if ((e.metaKey || e.ctrlKey) && e.key === 'o') { e.preventDefault(); openFile(); }
       if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); saveFile(); }
-      if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); /* undo */ }
       if (e.key === 'ArrowRight') { stepForward(); }
       if (e.key === 'ArrowLeft') { stepBackward(); }
       if (e.key === 'Home') { rewindPlayback(); }
     });
 
-    // Drag & drop
     ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(event => {
       document.addEventListener(event, e => { e.preventDefault(); e.stopPropagation(); }, false);
     });
     document.addEventListener('drop', async e => {
       const file = e.dataTransfer.files[0];
       if (file && (file.name.endsWith('.gcode') || file.name.endsWith('.nc') || file.name.endsWith('.ngc') || file.name.endsWith('.tap'))) {
-        try {
-          const handle = await window.showSaveFilePicker({ suggestedName: file.name });
-          const writable = await handle.createWritable();
-          await writable.write(await file.arrayBuffer());
-          await writable.close();
-          fileHandle = handle;
-          await loadFile(handle);
-        } catch (err) { if (err.name !== 'AbortError') showToast('Failed to load dropped file', 'error'); }
+        try { const handle = await window.showSaveFilePicker({ suggestedName: file.name }); const writable = await handle.createWritable(); await writable.write(await file.arrayBuffer()); await writable.close(); fileHandle = handle; await loadFile(handle); }
+        catch (err) { if (err.name !== 'AbortError') showToast('Failed to load dropped file', 'error'); }
       }
     }, false);
 
-    // Mobile sidebar toggle
-    if (window.innerWidth <= 1200) {
-      document.addEventListener('click', e => {
-        if (e.target.closest('.sidebar-tab')) return;
-        if (!e.target.closest('.sidebar') && !e.target.closest('.settings-panel')) {
-          els.sidebar.classList.remove('open');
-          els.settingsPanel.classList.remove('open');
-          els.sidebarOverlay.classList.remove('open');
-        }
-      });
-    }
+    if (!('showOpenFilePicker' in window)) { showToast('File System Access API not supported - Save will not work', 'warning'); els.btnSave.style.display = 'none'; els.btnSaveAs.style.display = 'none'; }
 
-    // Initialize
-    if (!('showOpenFilePicker' in window)) {
-      showToast('File System Access API not supported - Save will not work', 'warning');
-      els.btnSave.style.display = 'none';
-      els.btnSaveAs.style.display = 'none';
-    }
-
-window.addEventListener("load", initThree);
-    showToast('GCode Studio ready', 'success');
+    initThree();
+    showToast('NC Viewer Pro ready', 'success');
   </script>
-  
-<script>
-// OrbitControls inlined from three-stdlib (three@0.160.0)
-(function () {
-  class OrbitControls {
-    constructor(object, domElement) {
-      this.object = object;
-      this.domElement = domElement;
-      this.enabled = true;
-      this.target = new THREE.Vector3();
-      this.minDistance = 0;
-      this.maxDistance = Infinity;
-      this.minZoom = 0;
-      this.maxZoom = Infinity;
-      this.minPolarAngle = 0;
-      this.maxPolarAngle = Math.PI;
-      this.minAzimuthAngle = -Infinity;
-      this.maxAzimuthAngle = Infinity;
-      this.enableDamping = false;
-      this.dampingFactor = 0.05;
-      this.enableZoom = true;
-      this.zoomSpeed = 1.0;
-      this.enableRotate = true;
-      this.rotateSpeed = 1.0;
-      this.enablePan = true;
-      this.panSpeed = 1.0;
-      this.screenSpacePanning = false;
-      this.autoRotate = false;
-      this.autoRotateSpeed = 2.0;
-      this.keys = { LEFT: 'ArrowLeft', UP: 'ArrowUp', RIGHT: 'ArrowRight', BOTTOM: 'ArrowDown' };
-      this.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
-      this.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
-      
-      this._state = -1;
-      this._spherical = new THREE.Spherical();
-      this._sphericalDelta = new THREE.Spherical();
-      this._scale = 1;
-      this._panOffset = new THREE.Vector3();
-      this._zoomChanged = false;
-      
-      this._rotateStart = new THREE.Vector2();
-      this._rotateEnd = new THREE.Vector2();
-      this._rotateDelta = new THREE.Vector2();
-      this._panStart = new THREE.Vector2();
-      this._panEnd = new THREE.Vector2();
-      this._panDelta = new THREE.Vector2();
-      this._dollyStart = new THREE.Vector2();
-      this._dollyEnd = new THREE.Vector2();
-      this._dollyDelta = new THREE.Vector2();
-      
-      this._changeEvent = { type: 'change' };
-      this._startEvent = { type: 'start' };
-      this._endEvent = { type: 'end' };
-      
-      this._mouseButtons = { LEFT: 0, MIDDLE: 1, RIGHT: 2 };
-      this._touches = { ONE: 1, TWO: 2 };
-      
-      this._domElementKeyDown = this._onKeyDown.bind(this);
-      this._domElementMouseDown = this._onMouseDown.bind(this);
-      this._domElementMouseMove = this._onMouseMove.bind(this);
-      this._domElementMouseUp = this._onMouseUp.bind(this);
-      this._domElementMouseWheel = this._onMouseWheel.bind(this);
-      this._domElementTouchStart = this._onTouchStart.bind(this);
-      this._domElementTouchMove = this._onTouchMove.bind(this);
-      this._domElementTouchEnd = this._onTouchEnd.bind(this);
-      this._domElementContextMenu = this._onContextMenu.bind(this);
-      
-      this.connect();
-    }
-    
-    connect() {
-      this.domElement.addEventListener('keydown', this._domElementKeyDown);
-      this.domElement.addEventListener('mousedown', this._domElementMouseDown);
-      this.domElement.addEventListener('wheel', this._domElementMouseWheel, { passive: false });
-      this.domElement.addEventListener('touchstart', this._domElementTouchStart, { passive: false });
-      this.domElement.addEventListener('touchend', this._domElementTouchEnd);
-      this.domElement.addEventListener('touchmove', this._domElementTouchMove, { passive: false });
-      this.domElement.addEventListener('contextmenu', this._domElementContextMenu);
-    }
-    
-    dispose() {
-      this.domElement.removeEventListener('keydown', this._domElementKeyDown);
-      this.domElement.removeEventListener('mousedown', this._domElementMouseDown);
-      this.domElement.removeEventListener('wheel', this._domElementMouseWheel);
-      this.domElement.removeEventListener('touchstart', this._domElementTouchStart);
-      this.domElement.removeEventListener('touchend', this._domElementTouchEnd);
-      this.domElement.removeEventListener('touchmove', this._domElementTouchMove);
-      this.domElement.removeEventListener('contextmenu', this._domElementContextMenu);
-      document.removeEventListener('mousemove', this._domElementMouseMove);
-      document.removeEventListener('mouseup', this._domElementMouseUp);
-    }
-    
-    _onKeyDown(event) {
-      if (!this.enabled) return;
-      switch (event.code) {
-        case this.keys.UP:
-          this._pan(0, this._getAutoRotationAngle());
-          break;
-        case this.keys.BOTTOM:
-          this._pan(0, -this._getAutoRotationAngle());
-          break;
-        case this.keys.LEFT:
-          this._pan(this._getAutoRotationAngle(), 0);
-          break;
-        case this.keys.RIGHT:
-          this._pan(-this._getAutoRotationAngle(), 0);
-          break;
-      }
-    }
-    
-    _getAutoRotationAngle() {
-      return 2 * Math.PI / 60 / 60 * this.autoRotateSpeed;
-    }
-    
-    _onMouseDown(event) {
-      if (!this.enabled) return;
-      event.preventDefault();
-      if (event.button === this._mouseButtons.LEFT) {
-        if (!this.enableRotate) return;
-        this._handleMouseDownRotate(event);
-        this._state = 0;
-      } else if (event.button === this._mouseButtons.MIDDLE) {
-        if (!this.enableZoom) return;
-        this._handleMouseDownDolly(event);
-        this._state = 1;
-      } else if (event.button === this._mouseButtons.RIGHT) {
-        if (!this.enablePan) return;
-        this._handleMouseDownPan(event);
-        this._state = 2;
-      }
-      if (this._state !== -1) {
-        document.addEventListener('mousemove', this._domElementMouseMove);
-        document.addEventListener('mouseup', this._domElementMouseUp);
-        this.dispatchEvent(this._startEvent);
-      }
-    }
-    
-    _handleMouseDownRotate(event) {
-      this._rotateStart.set(event.clientX, event.clientY);
-    }
-    
-    _handleMouseDownDolly(event) {
-      this._dollyStart.set(event.clientX, event.clientY);
-    }
-    
-    _handleMouseDownPan(event) {
-      this._panStart.set(event.clientX, event.clientY);
-    }
-    
-    _onMouseMove(event) {
-      if (!this.enabled) return;
-      event.preventDefault();
-      if (this._state === 0) {
-        if (!this.enableRotate) return;
-        this._handleMouseMoveRotate(event);
-      } else if (this._state === 1) {
-        if (!this.enableZoom) return;
-        this._handleMouseMoveDolly(event);
-      } else if (this._state === 2) {
-        if (!this.enablePan) return;
-        this._handleMouseMovePan(event);
-      }
-    }
-    
-    _handleMouseMoveRotate(event) {
-      this._rotateEnd.set(event.clientX, event.clientY);
-      this._rotateDelta.subVectors(this._rotateEnd, this._rotateStart).multiplyScalar(this.rotateSpeed);
-      const element = this.domElement;
-      this._rotateLeft(2 * Math.PI * this._rotateDelta.x / element.clientHeight);
-      this._rotateUp(2 * Math.PI * this._rotateDelta.y / element.clientHeight);
-      this._rotateStart.copy(this._rotateEnd);
-      this.dispatchEvent(this._changeEvent);
-    }
-    
-    _handleMouseMoveDolly(event) {
-      this._dollyEnd.set(event.clientX, event.clientY);
-      this._dollyDelta.subVectors(this._dollyEnd, this._dollyStart);
-      if (this._dollyDelta.y > 0) this._dollyOut(this.zoomSpeed);
-      else if (this._dollyDelta.y < 0) this._dollyIn(this.zoomSpeed);
-      this._dollyStart.copy(this._dollyEnd);
-      this.dispatchEvent(this._changeEvent);
-    }
-    
-    _handleMouseMovePan(event) {
-      this._panEnd.set(event.clientX, event.clientY);
-      this._panDelta.subVectors(this._panEnd, this._panStart).multiplyScalar(this.panSpeed);
-      this._pan(this._panDelta.x, this._panDelta.y);
-      this._panStart.copy(this._panEnd);
-      this.dispatchEvent(this._changeEvent);
-    }
-    
-    _onMouseUp(event) {
-      document.removeEventListener('mousemove', this._domElementMouseMove);
-      document.removeEventListener('mouseup', this._domElementMouseUp);
-      this._state = -1;
-      this.dispatchEvent(this._endEvent);
-    }
-    
-    _onMouseWheel(event) {
-      if (!this.enabled || !this.enableZoom) return;
-      event.preventDefault();
-      if (event.deltaY < 0) this._dollyIn(this.zoomSpeed);
-      else if (event.deltaY > 0) this._dollyOut(this.zoomSpeed);
-      this.dispatchEvent(this._changeEvent);
-    }
-    
-    _onTouchStart(event) {
-      if (!this.enabled) return;
-      const touches = event.touches;
-      if (touches.length === 1) {
-        if (!this.enableRotate) return;
-        this._handleTouchStartRotate(event);
-        this._state = 0;
-      } else if (touches.length === 2) {
-        if (!this.enableZoom && !this.enablePan) return;
-        this._handleTouchStartDollyPan(event);
-        this._state = 1;
-      }
-      if (this._state !== -1) this.dispatchEvent(this._startEvent);
-    }
-    
-    _handleTouchStartRotate(event) {
-      this._rotateStart.set(event.touches[0].clientX, event.touches[0].clientY);
-    }
-    
-    _handleTouchStartDollyPan(event) {
-      const dx = event.touches[0].clientX - event.touches[1].clientX;
-      const dy = event.touches[0].clientY - event.touches[1].clientY;
-      this._dollyStart.set(0, Math.sqrt(dx * dx + dy * dy));
-      const cx = (event.touches[0].clientX + event.touches[1].clientX) * 0.5;
-      const cy = (event.touches[0].clientY + event.touches[1].clientY) * 0.5;
-      this._panStart.set(cx, cy);
-    }
-    
-    _onTouchMove(event) {
-      if (!this.enabled) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const touches = event.touches;
-      if (this._state === 0) {
-        if (!this.enableRotate) return;
-        this._handleTouchMoveRotate(event);
-      } else if (this._state === 1) {
-        if (!this.enableZoom && !this.enablePan) return;
-        this._handleTouchMoveDollyPan(event);
-      }
-    }
-    
-    _handleTouchMoveRotate(event) {
-      this._rotateEnd.set(event.touches[0].clientX, event.touches[0].clientY);
-      this._rotateDelta.subVectors(this._rotateEnd, this._rotateStart).multiplyScalar(this.rotateSpeed);
-      const element = this.domElement;
-      this._rotateLeft(2 * Math.PI * this._rotateDelta.x / element.clientHeight);
-      this._rotateUp(2 * Math.PI * this._rotateDelta.y / element.clientHeight);
-      this._rotateStart.copy(this._rotateEnd);
-      this.dispatchEvent(this._changeEvent);
-    }
-    
-    _handleTouchMoveDollyPan(event) {
-      const dx = event.touches[0].clientX - event.touches[1].clientX;
-      const dy = event.touches[0].clientY - event.touches[1].clientY;
-      this._dollyEnd.set(0, Math.sqrt(dx * dx + dy * dy));
-      this._dollyDelta.subVectors(this._dollyEnd, this._dollyStart);
-      if (this._dollyDelta.y > 0) this._dollyOut(this.zoomSpeed);
-      else if (this._dollyDelta.y < 0) this._dollyIn(this.zoomSpeed);
-      const cx = (event.touches[0].clientX + event.touches[1].clientX) * 0.5;
-      const cy = (event.touches[0].clientY + event.touches[1].clientY) * 0.5;
-      this._panEnd.set(cx, cy);
-      this._panDelta.subVectors(this._panEnd, this._panStart).multiplyScalar(this.panSpeed);
-      this._pan(this._panDelta.x, this._panDelta.y);
-      this._panStart.copy(this._panEnd);
-      this.dispatchEvent(this._changeEvent);
-    }
-    
-    _onTouchEnd(event) {
-      this._state = -1;
-      this.dispatchEvent(this._endEvent);
-    }
-    
-    _onContextMenu(event) {
-      event.preventDefault();
-    }
-    
-    _rotateLeft(angle) {
-      this._sphericalDelta.theta -= angle;
-    }
-    
-    _rotateUp(angle) {
-      this._sphericalDelta.phi -= angle;
-    }
-    
-    _panLeft(distance, objectMatrix) {
-      const v = new THREE.Vector3();
-      v.setFromMatrixColumn(objectMatrix, 0);
-      v.multiplyScalar(-distance);
-      this._panOffset.add(v);
-    }
-    
-    _panUp(distance, objectMatrix) {
-      const v = new THREE.Vector3();
-      v.setFromMatrixColumn(objectMatrix, 1);
-      v.multiplyScalar(distance);
-      this._panOffset.add(v);
-    }
-    
-    _pan(deltaX, deltaY) {
-      const offset = new THREE.Vector3();
-      const element = this.domElement;
-      if (this.object.isPerspectiveCamera) {
-        const position = this.object.position;
-        offset.copy(this.object.position).sub(this.target);
-        let targetDistance = offset.length();
-        targetDistance *= Math.tan((this.object.fov / 2) * Math.PI / 180.0);
-        this._panLeft(2 * deltaX * targetDistance / this.domElement.clientHeight, this.object.matrix);
-        this._panUp(2 * deltaY * targetDistance / this.domElement.clientHeight, this.object.matrix);
-      } else if (this.object.isOrthographicCamera) {
-        this._panLeft(deltaX * (this.object.right - this.object.left) / this.object.zoom / this.domElement.clientWidth, this.object.matrix);
-        this._panUp(deltaY * (this.object.top - this.object.bottom) / this.object.zoom / this.domElement.clientHeight, this.object.matrix);
-      }
-      this.object.position.add(this._panOffset);
-      this.target.add(this._panOffset);
-      this.dispatchEvent(this._changeEvent);
-    }
-    
-    _dollyIn(dollyScale) {
-      if (this.object.isPerspectiveCamera) {
-        this._scale /= dollyScale;
-      } else if (this.object.isOrthographicCamera) {
-        this.object.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.object.zoom * dollyScale));
-        this.object.updateProjectionMatrix();
-        this._zoomChanged = true;
-      }
-    }
-    
-    _dollyOut(dollyScale) {
-      if (this.object.isPerspectiveCamera) {
-        this._scale *= dollyScale;
-      } else if (this.object.isOrthographicCamera) {
-        this.object.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.object.zoom / dollyScale));
-        this.object.updateProjectionMatrix();
-        this._zoomChanged = true;
-      }
-    }
-    
-    update() {
-      const offset = new THREE.Vector3();
-      const quat = new THREE.Quaternion().setFromUnitVectors(this.object.up, new THREE.Vector3(0, 1, 0));
-      const quatInverse = quat.clone().invert();
-      const lastPosition = new THREE.Vector3();
-      const lastQuaternion = new THREE.Quaternion();
-      
-      const position = this.object.position;
-      offset.copy(position).sub(this.target);
-      offset.applyQuaternion(quat);
-      this._spherical.setFromVector3(offset);
-      if (this.autoRotate && this._state === -1) {
-        this._rotateLeft(this._getAutoRotationAngle());
-      }
-      this._spherical.theta += this._sphericalDelta.theta;
-      this._spherical.phi += this._sphericalDelta.phi;
-      this._spherical.phi = Math.max(this.minPolarAngle, Math.min(this.maxPolarAngle, this._spherical.phi));
-      this._spherical.makeSafe();
-      this._spherical.radius *= this._scale;
-      this._spherical.radius = Math.max(this.minDistance, Math.min(this.maxDistance, this._spherical.radius));
-      this.target.add(this._panOffset);
-      offset.setFromSpherical(this._spherical);
-      offset.applyQuaternion(quatInverse);
-      position.copy(this.target).add(offset);
-      this.object.lookAt(this.target);
-      if (this.enableDamping) {
-        this._sphericalDelta.theta *= (1 - this.dampingFactor);
-        this._sphericalDelta.phi *= (1 - this.dampingFactor);
-        this._panOffset.multiplyScalar(1 - this.dampingFactor);
-      } else {
-        this._sphericalDelta.set(0, 0, 0);
-        this._panOffset.set(0, 0, 0);
-      }
-      this._scale = 1;
-      if (this._zoomChanged || lastPosition.distanceToSquared(this.object.position) > 1e-6 || 8 * (1 - lastQuaternion.dot(this.object.quaternion)) > 1e-6) {
-        this.dispatchEvent(this._changeEvent);
-        lastPosition.copy(this.object.position);
-        lastQuaternion.copy(this.object.quaternion);
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script>
+  // OrbitControls inlined from three-stdlib (three@0.160.0)
+  (function () {
+    class OrbitControls {
+      constructor(object, domElement) {
+        this.object = object;
+        this.domElement = domElement;
+        this.enabled = true;
+        this.target = new THREE.Vector3();
+        this.minDistance = 0;
+        this.maxDistance = Infinity;
+        this.minZoom = 0;
+        this.maxZoom = Infinity;
+        this.minPolarAngle = 0;
+        this.maxPolarAngle = Math.PI;
+        this.minAzimuthAngle = -Infinity;
+        this.maxAzimuthAngle = Infinity;
+        this.enableDamping = false;
+        this.dampingFactor = 0.05;
+        this.enableZoom = true;
+        this.zoomSpeed = 1.0;
+        this.enableRotate = true;
+        this.rotateSpeed = 1.0;
+        this.enablePan = true;
+        this.panSpeed = 1.0;
+        this.screenSpacePanning = false;
+        this.autoRotate = false;
+        this.autoRotateSpeed = 2.0;
+        this.keys = { LEFT: 'ArrowLeft', UP: 'ArrowUp', RIGHT: 'ArrowRight', BOTTOM: 'ArrowDown' };
+        this.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+        this.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+        
+        this._state = -1;
+        this._spherical = new THREE.Spherical();
+        this._sphericalDelta = new THREE.Spherical();
+        this._scale = 1;
+        this._panOffset = new THREE.Vector3();
         this._zoomChanged = false;
-        return true;
+        
+        this._rotateStart = new THREE.Vector2();
+        this._rotateEnd = new THREE.Vector2();
+        this._rotateDelta = new THREE.Vector2();
+        this._panStart = new THREE.Vector2();
+        this._panEnd = new THREE.Vector2();
+        this._panDelta = new THREE.Vector2();
+        this._dollyStart = new THREE.Vector2();
+        this._dollyEnd = new THREE.Vector2();
+        this._dollyDelta = new THREE.Vector2();
+        
+        this._changeEvent = { type: 'change' };
+        this._startEvent = { type: 'start' };
+        this._endEvent = { type: 'end' };
+        
+        this._mouseButtons = { LEFT: 0, MIDDLE: 1, RIGHT: 2 };
+        this._touches = { ONE: 1, TWO: 2 };
+        
+        this._domElementKeyDown = this._onKeyDown.bind(this);
+        this._domElementMouseDown = this._onMouseDown.bind(this);
+        this._domElementMouseMove = this._onMouseMove.bind(this);
+        this._domElementMouseUp = this._onMouseUp.bind(this);
+        this._domElementMouseWheel = this._onMouseWheel.bind(this);
+        this._domElementTouchStart = this._onTouchStart.bind(this);
+        this._domElementTouchMove = this._onTouchMove.bind(this);
+        this._domElementTouchEnd = this._onTouchEnd.bind(this);
+        this._domElementContextMenu = this._onContextMenu.bind(this);
+        
+        this.connect();
       }
-      return false;
-    }
-    
-    addEventListener(type, listener) {
-      if (!this._listeners) this._listeners = {};
-      if (!this._listeners[type]) this._listeners[type] = [];
-      this._listeners[type].push(listener);
-    }
-    
-    removeEventListener(type, listener) {
-      if (!this._listeners) return;
-      const listeners = this._listeners[type];
-      if (!listeners) return;
-      const index = listeners.indexOf(listener);
-      if (index !== -1) listeners.splice(index, 1);
-    }
-    
-    dispatchEvent(event) {
-      if (!this._listeners) return;
-      const listeners = this._listeners[event.type];
-      if (!listeners) return;
-      for (const listener of listeners) {
-        listener.call(this, event);
+      
+      connect() {
+        this.domElement.addEventListener('keydown', this._domElementKeyDown);
+        this.domElement.addEventListener('mousedown', this._domElementMouseDown);
+        this.domElement.addEventListener('wheel', this._domElementMouseWheel, { passive: false });
+        this.domElement.addEventListener('touchstart', this._domElementTouchStart, { passive: false });
+        this.domElement.addEventListener('touchend', this._domElementTouchEnd);
+        this.domElement.addEventListener('touchmove', this._domElementTouchMove, { passive: false });
+        this.domElement.addEventListener('contextmenu', this._domElementContextMenu);
+      }
+      
+      dispose() {
+        this.domElement.removeEventListener('keydown', this._domElementKeyDown);
+        this.domElement.removeEventListener('mousedown', this._domElementMouseDown);
+        this.domElement.removeEventListener('wheel', this._domElementMouseWheel);
+        this.domElement.removeEventListener('touchstart', this._domElementTouchStart);
+        this.domElement.removeEventListener('touchend', this._domElementTouchEnd);
+        this.domElement.removeEventListener('touchmove', this._domElementTouchMove);
+        this.domElement.removeEventListener('contextmenu', this._domElementContextMenu);
+        document.removeEventListener('mousemove', this._domElementMouseMove);
+        document.removeEventListener('mouseup', this._domElementMouseUp);
+      }
+      
+      _onKeyDown(event) {
+        if (!this.enabled) return;
+        switch (event.code) {
+          case this.keys.UP:
+            this._pan(0, this._getAutoRotationAngle());
+            break;
+          case this.keys.BOTTOM:
+            this._pan(0, -this._getAutoRotationAngle());
+            break;
+          case this.keys.LEFT:
+            this._pan(this._getAutoRotationAngle(), 0);
+            break;
+          case this.keys.RIGHT:
+            this._pan(-this._getAutoRotationAngle(), 0);
+            break;
+        }
+      }
+      
+      _getAutoRotationAngle() {
+        return 2 * Math.PI / 60 / 60 * this.autoRotateSpeed;
+      }
+      
+      _onMouseDown(event) {
+        if (!this.enabled) return;
+        event.preventDefault();
+        if (event.button === this._mouseButtons.LEFT) {
+          if (!this.enableRotate) return;
+          this._handleMouseDownRotate(event);
+          this._state = 0;
+        } else if (event.button === this._mouseButtons.MIDDLE) {
+          if (!this.enableZoom) return;
+          this._handleMouseDownDolly(event);
+          this._state = 1;
+        } else if (event.button === this._mouseButtons.RIGHT) {
+          if (!this.enablePan) return;
+          this._handleMouseDownPan(event);
+          this._state = 2;
+        }
+        if (this._state !== -1) {
+          document.addEventListener('mousemove', this._domElementMouseMove);
+          document.addEventListener('mouseup', this._domElementMouseUp);
+          this.dispatchEvent(this._startEvent);
+        }
+      }
+      
+      _handleMouseDownRotate(event) {
+        this._rotateStart.set(event.clientX, event.clientY);
+      }
+      
+      _handleMouseDownDolly(event) {
+        this._dollyStart.set(event.clientX, event.clientY);
+      }
+      
+      _handleMouseDownPan(event) {
+        this._panStart.set(event.clientX, event.clientY);
+      }
+      
+      _onMouseMove(event) {
+        if (!this.enabled) return;
+        event.preventDefault();
+        if (this._state === 0) {
+          if (!this.enableRotate) return;
+          this._handleMouseMoveRotate(event);
+        } else if (this._state === 1) {
+          if (!this.enableZoom) return;
+          this._handleMouseMoveDolly(event);
+        } else if (this._state === 2) {
+          if (!this.enablePan) return;
+          this._handleMouseMovePan(event);
+        }
+      }
+      
+      _handleMouseMoveRotate(event) {
+        this._rotateEnd.set(event.clientX, event.clientY);
+        this._rotateDelta.subVectors(this._rotateEnd, this._rotateStart).multiplyScalar(this.rotateSpeed);
+        const element = this.domElement;
+        this._rotateLeft(2 * Math.PI * this._rotateDelta.x / element.clientHeight);
+        this._rotateUp(2 * Math.PI * this._rotateDelta.y / element.clientHeight);
+        this._rotateStart.copy(this._rotateEnd);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _handleMouseMoveDolly(event) {
+        this._dollyEnd.set(event.clientX, event.clientY);
+        this._dollyDelta.subVectors(this._dollyEnd, this._dollyStart);
+        if (this._dollyDelta.y > 0) this._dollyOut(this.zoomSpeed);
+        else if (this._dollyDelta.y < 0) this._dollyIn(this.zoomSpeed);
+        this._dollyStart.copy(this._dollyEnd);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _handleMouseMovePan(event) {
+        this._panEnd.set(event.clientX, event.clientY);
+        this._panDelta.subVectors(this._panEnd, this._panStart).multiplyScalar(this.panSpeed);
+        this._pan(this._panDelta.x, this._panDelta.y);
+        this._panStart.copy(this._panEnd);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _onMouseUp(event) {
+        document.removeEventListener('mousemove', this._domElementMouseMove);
+        document.removeEventListener('mouseup', this._domElementMouseUp);
+        this._state = -1;
+        this.dispatchEvent(this._endEvent);
+      }
+      
+      _onMouseWheel(event) {
+        if (!this.enabled || !this.enableZoom) return;
+        event.preventDefault();
+        if (event.deltaY < 0) this._dollyIn(this.zoomSpeed);
+        else if (event.deltaY > 0) this._dollyOut(this.zoomSpeed);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _onTouchStart(event) {
+        if (!this.enabled) return;
+        const touches = event.touches;
+        if (touches.length === 1) {
+          if (!this.enableRotate) return;
+          this._handleTouchStartRotate(event);
+          this._state = 0;
+        } else if (touches.length === 2) {
+          if (!this.enableZoom && !this.enablePan) return;
+          this._handleTouchStartDollyPan(event);
+          this._state = 1;
+        }
+        if (this._state !== -1) this.dispatchEvent(this._startEvent);
+      }
+      
+      _handleTouchStartRotate(event) {
+        this._rotateStart.set(event.touches[0].clientX, event.touches[0].clientY);
+      }
+      
+      _handleTouchStartDollyPan(event) {
+        const dx = event.touches[0].clientX - event.touches[1].clientX;
+        const dy = event.touches[0].clientY - event.touches[1].clientY;
+        this._dollyStart.set(0, Math.sqrt(dx * dx + dy * dy));
+        const cx = (event.touches[0].clientX + event.touches[1].clientX) * 0.5;
+        const cy = (event.touches[0].clientY + event.touches[1].clientY) * 0.5;
+        this._panStart.set(cx, cy);
+      }
+      
+      _onTouchMove(event) {
+        if (!this.enabled) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const touches = event.touches;
+        if (this._state === 0) {
+          if (!this.enableRotate) return;
+          this._handleTouchMoveRotate(event);
+        } else if (this._state === 1) {
+          if (!this.enableZoom && !this.enablePan) return;
+          this._handleTouchMoveDollyPan(event);
+        }
+      }
+      
+      _handleTouchMoveRotate(event) {
+        this._rotateEnd.set(event.touches[0].clientX, event.touches[0].clientY);
+        this._rotateDelta.subVectors(this._rotateEnd, this._rotateStart).multiplyScalar(this.rotateSpeed);
+        const element = this.domElement;
+        this._rotateLeft(2 * Math.PI * this._rotateDelta.x / element.clientHeight);
+        this._rotateUp(2 * Math.PI * this._rotateDelta.y / element.clientHeight);
+        this._rotateStart.copy(this._rotateEnd);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _handleTouchMoveDollyPan(event) {
+        const dx = event.touches[0].clientX - event.touches[1].clientX;
+        const dy = event.touches[0].clientY - event.touches[1].clientY;
+        this._dollyEnd.set(0, Math.sqrt(dx * dx + dy * dy));
+        this._dollyDelta.subVectors(this._dollyEnd, this._dollyStart);
+        if (this._dollyDelta.y > 0) this._dollyOut(this.zoomSpeed);
+        else if (this._dollyDelta.y < 0) this._dollyIn(this.zoomSpeed);
+        const cx = (event.touches[0].clientX + event.touches[1].clientX) * 0.5;
+        const cy = (event.touches[0].clientY + event.touches[1].clientY) * 0.5;
+        this._panEnd.set(cx, cy);
+        this._panDelta.subVectors(this._panEnd, this._panStart).multiplyScalar(this.panSpeed);
+        this._pan(this._panDelta.x, this._panDelta.y);
+        this._panStart.copy(this._panEnd);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _onTouchEnd(event) {
+        this._state = -1;
+        this.dispatchEvent(this._endEvent);
+      }
+      
+      _onContextMenu(event) {
+        event.preventDefault();
+      }
+      
+      _rotateLeft(angle) {
+        this._sphericalDelta.theta -= angle;
+      }
+      
+      _rotateUp(angle) {
+        this._sphericalDelta.phi -= angle;
+      }
+      
+      _panLeft(distance, objectMatrix) {
+        const v = new THREE.Vector3();
+        v.setFromMatrixColumn(objectMatrix, 0);
+        v.multiplyScalar(-distance);
+        this._panOffset.add(v);
+      }
+      
+      _panUp(distance, objectMatrix) {
+        const v = new THREE.Vector3();
+        v.setFromMatrixColumn(objectMatrix, 1);
+        v.multiplyScalar(distance);
+        this._panOffset.add(v);
+      }
+      
+      _pan(deltaX, deltaY) {
+        const offset = new THREE.Vector3();
+        const element = this.domElement;
+        if (this.object.isPerspectiveCamera) {
+          const position = this.object.position;
+          offset.copy(this.object.position).sub(this.target);
+          let targetDistance = offset.length();
+          targetDistance *= Math.tan((this.object.fov / 2) * Math.PI / 180.0);
+          this._panLeft(2 * deltaX * targetDistance / this.domElement.clientHeight, this.object.matrix);
+          this._panUp(2 * deltaY * targetDistance / this.domElement.clientHeight, this.object.matrix);
+        } else if (this.object.isOrthographicCamera) {
+          this._panLeft(deltaX * (this.object.right - this.object.left) / this.object.zoom / this.domElement.clientWidth, this.object.matrix);
+          this._panUp(deltaY * (this.object.top - this.object.bottom) / this.object.zoom / this.domElement.clientHeight, this.object.matrix);
+        }
+        this.object.position.add(this._panOffset);
+        this.target.add(this._panOffset);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _dollyIn(dollyScale) {
+        if (this.object.isPerspectiveCamera) {
+          this._scale /= dollyScale;
+        } else if (this.object.isOrthographicCamera) {
+          this.object.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.object.zoom * dollyScale));
+          this.object.updateProjectionMatrix();
+          this._zoomChanged = true;
+        }
+      }
+      
+      _dollyOut(dollyScale) {
+        if (this.object.isPerspectiveCamera) {
+          this._scale *= dollyScale;
+        } else if (this.object.isOrthographicCamera) {
+          this.object.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.object.zoom / dollyScale));
+          this.object.updateProjectionMatrix();
+          this._zoomChanged = true;
+        }
+      }
+      
+      update() {
+        const offset = new THREE.Vector3();
+        const quat = new THREE.Quaternion().setFromUnitVectors(this.object.up, new THREE.Vector3(0, 1, 0));
+        const quatInverse = quat.clone().invert();
+        const lastPosition = new THREE.Vector3();
+        const lastQuaternion = new THREE.Quaternion();
+        
+        const position = this.object.position;
+        offset.copy(position).sub(this.target);
+        offset.applyQuaternion(quat);
+        this._spherical.setFromVector3(offset);
+        if (this.autoRotate && this._state === -1) {
+          this._rotateLeft(this._getAutoRotationAngle());
+        }
+        this._spherical.theta += this._sphericalDelta.theta;
+        this._spherical.phi += this._sphericalDelta.phi;
+        this._spherical.phi = Math.max(this.minPolarAngle, Math.min(this.maxPolarAngle, this._spherical.phi));
+        this._spherical.makeSafe();
+        this._spherical.radius *= this._scale;
+        this._spherical.radius = Math.max(this.minDistance, Math.min(this.maxDistance, this._spherical.radius));
+        this.target.add(this._panOffset);
+        offset.setFromSpherical(this._spherical);
+        offset.applyQuaternion(quatInverse);
+        position.copy(this.target).add(offset);
+        this.object.lookAt(this.target);
+        if (this.enableDamping) {
+          this._sphericalDelta.theta *= (1 - this.dampingFactor);
+          this._sphericalDelta.phi *= (1 - this.dampingFactor);
+          this._panOffset.multiplyScalar(1 - this.dampingFactor);
+        } else {
+          this._sphericalDelta.set(0, 0, 0);
+          this._panOffset.set(0, 0, 0);
+        }
+        this._scale = 1;
+        if (this._zoomChanged || lastPosition.distanceToSquared(this.object.position) > 1e-6 || 8 * (1 - lastQuaternion.dot(this.object.quaternion)) > 1e-6) {
+          this.dispatchEvent(this._changeEvent);
+          lastPosition.copy(this.object.position);
+          lastQuaternion.copy(this.object.quaternion);
+          this._zoomChanged = false;
+          return true;
+        }
+        return false;
+      }
+      
+      addEventListener(type, listener) {
+        if (!this._listeners) this._listeners = {};
+        if (!this._listeners[type]) this._listeners[type] = [];
+        this._listeners[type].push(listener);
+      }
+      
+      removeEventListener(type, listener) {
+        if (!this._listeners) return;
+        const listeners = this._listeners[type];
+        if (!listeners) return;
+        const index = listeners.indexOf(listener);
+        if (index !== -1) listeners.splice(index, 1);
+      }
+      
+      dispatchEvent(event) {
+        if (!this._listeners) return;
+        const listeners = this._listeners[event.type];
+        if (!listeners) return;
+        for (const listener of listeners) {
+          listener.call(this, event);
+        }
       }
     }
-  }
-  
-  if (typeof THREE !== 'undefined') {
-    THREE.OrbitControls = OrbitControls;
-  }
-})();
+    
+    if (typeof THREE !== 'undefined') {
+      THREE.OrbitControls = OrbitControls;
+    }
+  })();
 </script>
-
 </body>
 </html>

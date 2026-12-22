@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NC Viewer Pro — GCode Viewer & Machine Simulator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #08090a;
+      --bg-panel: #0f1011;
+      --bg-surface: #191a1b;
+      --bg-elevated: #28282c;
+      --text-primary: #f7f8f8;
+      --text-secondary: #d0d6e0;
+      --text-tertiary: #8a8f98;
+      --text-quaternary: #62666d;
+      --accent: #7170ff;
+      --accent-hover: #828fff;
+      --accent-bg: #5e6ad2;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border-subtle: rgba(255,255,255,0.05);
+      --border-standard: rgba(255,255,255,0.08);
+      --border-solid: #23252a;
+      --focus-ring: rgba(0,0,0,0.1) 0px 4px 12px;
+      --shadow-elevated: rgba(0,0,0,0.4) 0px 2px 4px;
+      --shadow-dialog: rgba(0,0,0,0) 0px 8px 2px, rgba(0,0,0,0.01) 0px 5px 2px, rgba(0,0,0,0.04) 0px 3px 2px, rgba(0,0,0,0.07) 0px 1px 1px, rgba(0,0,0,0.08) 0px 0px 1px;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+      --radius-xl: 12px;
+      --radius-pill: 9999px;
+      --toolbar-h: 48px;
+      --header-h: 40px;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg-deep: #f7f8f8;
+        --bg-panel: #f3f4f5;
+        --bg-surface: #ffffff;
+        --bg-elevated: #e6e6e6;
+        --text-primary: #171717;
+        --text-secondary: #404040;
+        --text-tertiary: #737373;
+        --text-quaternary: #a3a3a3;
+        --border-subtle: rgba(0,0,0,0.05);
+        --border-standard: rgba(0,0,0,0.08);
+        --border-solid: #d0d6e0;
+        --shadow-elevated: rgba(0,0,0,0.1) 0px 2px 4px;
+        --shadow-dialog: rgba(0,0,0,0.1) 0px 8px 24px;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { width: 100%; height: 100%; overflow: hidden; font-size: 16px; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-feature-settings: "cv01", "ss03";
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: var(--header-h) var(--toolbar-h) 1fr;
+      grid-template-columns: 280px 1fr;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    header {
+      grid-column: 1 / -1;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      height: var(--header-h);
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-text { font-size: 16px; font-weight: 510; letter-spacing: -0.3px; }
+    .brand-badge { font-size: 9px; font-weight: 510; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); background: rgba(113, 112, 255, 0.1); padding: 2px 5px; border-radius: var(--radius-pill); border: 1px solid rgba(113, 112, 255, 0.2); }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 510;
+      line-height: 1;
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-solid);
+      background: rgba(255,255,255,0.02);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 120ms ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); border-color: var(--border-standard); }
+    .btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: var(--accent-bg); border-color: var(--accent-bg); color: white; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: white; }
+    .btn-icon { padding: 6px; border-radius: var(--radius-sm); }
+
+    .toolbar {
+      grid-column: 1 / -1;
+      height: var(--toolbar-h);
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 8px;
+    }
+
+    .tool-group { display: flex; align-items: center; gap: 4px; padding: 0 8px; border-right: 1px solid var(--border-subtle); }
+    .tool-group:last-child { border-right: none; }
+
+    .tool-btn {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 100ms ease;
+    }
+
+    .tool-btn:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+    .tool-btn.active { background: rgba(113, 112, 255, 0.15); color: var(--accent); }
+    .tool-btn svg { width: 20px; height: 20px; }
+
+    .toolbar-spacer { flex: 1; }
+
+    .sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-tabs {
+      display: flex;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .sidebar-tab {
+      flex: 1;
+      padding: 10px 8px;
+      font-size: 11px;
+      font-weight: 510;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-quaternary);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: all 100ms ease;
+    }
+
+    .sidebar-tab:hover { color: var(--text-secondary); }
+    .sidebar-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .sidebar-panel {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: none;
+    }
+
+    .sidebar-panel.active { display: block; }
+
+    .panel-section { margin-bottom: 20px; }
+    .panel-title { font-size: 11px; font-weight: 510; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-quaternary); margin-bottom: 10px; padding: 0 4px; }
+
+    .dro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .dro-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .dro-label { font-size: 10px; font-weight: 510; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-quaternary); margin-bottom: 4px; }
+    .dro-value { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 500; color: var(--text-primary); }
+
+    .switch-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-subtle); }
+    .switch-row:last-child { border-bottom: none; }
+
+    .switch-label { font-size: 13px; color: var(--text-secondary); }
+    .switch { position: relative; width: 44px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--border-solid); transition: .2s; border-radius: 24px; }
+    .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background: var(--text-quaternary); transition: .2s; border-radius: 50%; }
+    input:checked + .slider { background: var(--accent-bg); }
+    input:checked + .slider:before { transform: translateX(20px); background: white; }
+
+    .select { width: 100%; padding: 8px 10px; border: 1px solid var(--border-standard); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary); font-family: inherit; font-size: 12px; margin-top: 6px; }
+    .select:focus { outline: none; border-color: var(--accent); }
+
+    .main-canvas {
+      position: relative;
+      background: var(--bg-deep);
+      overflow: hidden;
+    }
+
+    #threeCanvas { width: 100%; height: 100%; display: block; }
+
+    .viewcube {
+      position: absolute;
+      top: 60px;
+      right: 16px;
+      width: 100px;
+      height: 100px;
+      z-index: 50;
+      opacity: 0.5;
+      transition: opacity 200ms ease;
+      pointer-events: none;
+    }
+
+    .viewcube:hover { opacity: 1; pointer-events: auto; }
+    .viewcube canvas { width: 100%; height: 100%; display: block; }
+
+    .controls-overlay {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 50;
+      padding: 8px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-standard);
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-dialog);
+    }
+
+    .ctrl-btn {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 100ms ease;
+    }
+
+    .ctrl-btn:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+    .ctrl-btn svg { width: 22px; height: 22px; }
+
+    .ctrl-btn.playing { color: var(--accent); }
+
+    .status-bar {
+      grid-column: 1 / -1;
+      height: 28px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 11px;
+      color: var(--text-quaternary);
+    }
+
+    .status-left { display: flex; align-items: center; gap: 16px; }
+    .status-item { display: flex; align-items: center; gap: 6px; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .status-connected { color: var(--success); }
+    .status-disconnected { color: var(--text-quaternary); }
+
+    .toast-container { position: fixed; bottom: 60px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast { padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-standard); box-shadow: var(--shadow-dialog); display: flex; align-items: center; gap: 8px; min-width: 260px; max-width: 380px; animation: slideIn 200ms ease; pointer-events: auto; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+    .toast.success { border-left: 3px solid var(--success); }
+    .toast.error { border-left: 3px solid var(--danger); }
+    .toast.warning { border-left: 3px solid var(--warning); }
+    .toast.info { border-left: 3px solid var(--accent); }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: all 200ms ease; }
+    .modal-overlay.open { opacity: 1; visibility: visible; }
+    .modal { background: var(--bg-surface); border: 1px solid var(--border-standard); border-radius: var(--radius-xl); padding: 24px; width: 100%; max-width: 480px; box-shadow: var(--shadow-dialog); transform: scale(0.95); transition: transform 200ms ease; }
+    .modal-overlay.open .modal { transform: scale(1); }
+    .modal-title { font-size: 18px; font-weight: 510; letter-spacing: -0.2px; margin-bottom: 8px; }
+    .modal-desc { font-size: 14px; color: var(--text-tertiary); margin-bottom: 24px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    .settings-panel {
+      width: 280px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-solid); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-standard); }
+
+    @media (max-width: 1200px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: var(--header-h) var(--toolbar-h) 1fr; }
+      .sidebar { position: fixed; left: 0; top: calc(var(--header-h) + var(--toolbar-h)); bottom: 28px; width: 280px; z-index: 200; transform: translateX(-100%); transition: transform 250ms ease; border-right: none; box-shadow: var(--shadow-dialog); }
+      .sidebar.open { transform: translateX(0); }
+      .settings-panel { position: fixed; right: 0; top: calc(var(--header-h) + var(--toolbar-h)); bottom: 28px; width: 280px; z-index: 200; transform: translateX(100%); transition: transform 250ms ease; border-left: none; box-shadow: var(--shadow-dialog); }
+      .settings-panel.open { transform: translateX(0); }
+      .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 199; opacity: 0; visibility: hidden; transition: all 200ms ease; }
+      .sidebar-overlay.open { opacity: 1; visibility: visible; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="4" width="24" height="24" rx="6" fill="currentColor"/>
+          <path d="M10 12h12M10 16h8M10 20h6" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-text">NC Viewer Pro</span>
+        <span class="brand-badge">v2.0</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-icon" id="btnOpen" title="Open GCode file (Ctrl+O)" aria-label="Open file">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </button>
+        <button class="btn btn-primary" id="btnSave" disabled title="Save changes (Ctrl+S)" aria-label="Save file">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Save
+        </button>
+        <button class="btn" id="btnSaveAs" disabled title="Save as new file" aria-label="Save as">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          Save As
+        </button>
+        <button class="btn btn-icon" id="btnSettings" title="Settings" aria-label="Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 1 4.6 9a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1 1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 1 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1.51-1H15a2 2 0 0 1-2-2 2 2 0 0 1 2-2z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="toolbar" id="toolbar">
+      <div class="tool-group">
+        <button class="tool-btn" id="btnNew" title="New File (Ctrl+N)" aria-label="New file">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        </button>
+        <button class="tool-btn" id="btnOpen" title="Open File (Ctrl+O)" aria-label="Open file">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </button>
+        <button class="tool-btn" id="btnSave" disabled title="Save (Ctrl+S)" aria-label="Save file">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        </button>
+      </div>
+      <div class="tool-group">
+        <button class="tool-btn" id="btnSample" title="Load Sample" aria-label="Load sample">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </button>
+      </div>
+      <div class="tool-group">
+        <button class="tool-btn" id="btnUndo" disabled title="Undo (Ctrl+Z)" aria-label="Undo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M30 7v6a6 6 0 0 1-6 6H6"/><path d="M21 14l-6 6-6-6"/></svg>
+        </button>
+        <button class="tool-btn" id="btnRedo" disabled title="Redo (Ctrl+Y)" aria-label="Redo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17v-6a6 6 0 0 1 6-6h18"/><path d="M14 10l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="toolbar-spacer"></div>
+      <div class="tool-group">
+        <button class="tool-btn" id="btnFullscreen" title="Fullscreen (F11)" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <aside class="sidebar" id="sidebar" role="navigation" aria-label="Sidebar">
+      <div class="sidebar-tabs">
+        <button class="sidebar-tab active" data-tab="file">File</button>
+        <button class="sidebar-tab" data-tab="dro">DRO</button>
+        <button class="sidebar-tab" data-tab="settings">Machine</button>
+      </div>
+
+      <div class="sidebar-panel active" id="panel-file">
+        <div class="panel-section">
+          <div class="panel-title">File Info</div>
+          <div id="fileInfo" style="color: var(--text-quaternary); font-size: 13px;">No file loaded</div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">GCode Stats</div>
+          <div id="gcodeStats" style="font-size: 13px; color: var(--text-tertiary);">—</div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">Actions</div>
+          <button class="btn btn-primary" id="btnPlot" disabled style="width: 100%; margin-bottom: 8px;">Plot Toolpath</button>
+          <button class="btn" id="btnClearPlot" disabled style="width: 100%;">Clear Plot</button>
+        </div>
+      </div>
+
+      <div class="sidebar-panel" id="panel-dro">
+        <div class="dro-grid">
+          <div class="dro-item"><div class="dro-label">X</div><div class="dro-value" id="dro-x">0.0000</div></div>
+          <div class="dro-item"><div class="dro-label">Y</div><div class="dro-value" id="dro-y">0.0000</div></div>
+          <div class="dro-item"><div class="dro-label">Z</div><div class="dro-value" id="dro-z">0.0000</div></div>
+          <div class="dro-item"><div class="dro-label">A</div><div class="dro-value" id="dro-a">0.000°</div></div>
+          <div class="dro-item"><div class="dro-label">B</div><div class="dro-value" id="dro-b">0.000°</div></div>
+          <div class="dro-item"><div class="dro-label">C</div><div class="dro-value" id="dro-c">0.000°</div></div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">Feed Rate</div>
+          <div id="dro-feed" style="font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 500; color: var(--accent);">0 mm/min</div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">Spindle</div>
+          <div id="dro-spindle" style="font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 500;">0 RPM</div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">Progress</div>
+          <div style="height: 8px; background: var(--bg-surface); border-radius: 4px; overflow: hidden;">
+            <div id="progressBar" style="width: 0%; height: 100%; background: var(--accent); transition: width 200ms ease;"></div>
+          </div>
+          <div id="progressText" style="font-size: 12px; color: var(--text-tertiary); margin-top: 6px;">0%</div>
+        </div>
+      </div>
+
+      <div class="sidebar-panel" id="panel-settings">
+        <div class="panel-section">
+          <div class="panel-title">Orientation</div>
+          <div class="switch-row">
+            <span class="switch-label">Z-Up (Vertical)</span>
+            <label class="switch"><input type="checkbox" id="cbZUp" checked><span class="slider"></span></label>
+          </div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">Diameter Mode (Lathe)</div>
+          <div class="switch-row">
+            <span class="switch-label">Enabled</span>
+            <label class="switch"><input type="checkbox" id="cbDiameter"><span class="slider"></span></label>
+          </div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">Units</div>
+          <select id="selectUnits" class="select">
+            <option value="mm">Millimeters (G21)</option>
+            <option value="in">Inches (G20)</option>
+          </select>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">Plane</div>
+          <select id="selectPlane" class="select">
+            <option value="XY">XY (G17)</option>
+            <option value="ZX">ZX (G18)</option>
+            <option value="YZ">YZ (G19)</option>
+          </select>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">Distance Mode</div>
+          <select id="selectDistance" class="select">
+            <option value="abs">Absolute (G90)</option>
+            <option value="inc">Incremental (G91)</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-canvas" id="mainCanvas">
+      <canvas id="threeCanvas"></canvas>
+      <div class="viewcube" id="viewcube" aria-hidden="true"></div>
+      <div class="controls-overlay" id="controlsOverlay">
+        <button class="ctrl-btn" id="ctrlRewind" title="Rewind" aria-label="Rewind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 19 2 12 11 5"/><polygon points="22 19 13 12 22 5"/></svg></button>
+        <button class="ctrl-btn" id="ctrlStepBack" title="Step Back" aria-label="Step back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="14 19 5 12 14 5"/><line x1="19" y1="19" x2="19" y2="5"/></svg></button>
+        <button class="ctrl-btn" id="ctrlPlay" title="Play/Pause (Space)" aria-label="Play/Pause"><svg id="playIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21"/></svg><svg id="pauseIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button>
+        <button class="ctrl-btn" id="ctrlStepFwd" title="Step Forward" aria-label="Step forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 5 14 12 5 19"/><line x1="5" y1="5" x2="5" y2="19"/></svg></button>
+        <button class="ctrl-btn" id="ctrlFwd" title="Fast Forward" aria-label="Fast forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 19 22 12 13 5"/><polygon points="2 19 11 12 2 5"/></svg></button>
+      </div>
+      <div id="loadingOverlay" style="position:absolute;inset:0;background:rgba(8,9,10,0.9);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;display:none">
+        <div style="width:60px;height:60px;border:4px solid var(--border-subtle);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite"></div>
+        <div style="margin-top:16px;color:var(--text-tertiary);font-size:14px" id="loadingText">Loading...</div>
+      </div>
+    </main>
+
+    <aside class="settings-panel" id="settingsPanel" aria-label="Settings">
+      <div style="padding: 16px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between;">
+        <span style="font-size: 13px; font-weight: 510; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-tertiary);">Settings</span>
+        <button class="btn btn-icon" id="btnCloseSettings" aria-label="Close settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div style="flex: 1; overflow-y: auto; padding: 16px;">
+        <div class="panel-section">
+          <div class="panel-title">Backplot</div>
+          <div class="switch-row"><span class="switch-label">Show Grid</span><label class="switch"><input type="checkbox" id="cbShowGrid" checked><span class="slider"></span></label></div>
+          <div class="switch-row"><span class="switch-label">Show Rapid Moves</span><label class="switch"><input type="checkbox" id="cbShowRapid" checked><span class="slider"></span></label></div>
+          <div class="switch-row"><span class="switch-label">Show Toolpath Points</span><label class="switch"><input type="checkbox" id="cbShowPoints"><span class="slider"></span></label></div>
+          <div class="switch-row"><span class="switch-label">Hide Path After Position</span><label class="switch"><input type="checkbox" id="cbHidePath"><span class="slider"></span></label></div>
+          <div class="switch-row"><span class="switch-label">5-Axis Movement</span><label class="switch"><input type="checkbox" id="cbFiveAxis"><span class="slider"></span></label></div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">Camera</div>
+          <div class="switch-row"><span class="switch-label">Enable Raycasting</span><label class="switch"><input type="checkbox" id="cbRaycast" checked><span class="slider"></span></label></div>
+          <div class="switch-row"><span class="switch-label">Enable 3D Mouse</span><label class="switch"><input type="checkbox" id="cb3DMouse"><span class="slider"></span></label></div>
+          <div style="margin-top: 8px;">
+            <label style="font-size: 12px; color: var(--text-tertiary); margin-bottom: 4px; display: block;">Pan Camera</label>
+            <select class="select" id="selectPan"><option value="0">Left Click</option><option value="2">Right Click</option><option value="1">Middle Click</option></select>
+          </div>
+          <div style="margin-top: 8px;">
+            <label style="font-size: 12px; color: var(--text-tertiary); margin-bottom: 4px; display: block;">Orbit Camera</label>
+            <select class="select" id="selectOrbit"><option value="2">Right Click</option><option value="0">Left Click</option><option value="1">Middle Click</option></select>
+          </div>
+          <div style="margin-top: 8px;">
+            <label style="font-size: 12px; color: var(--text-tertiary); margin-bottom: 4px; display: block;">Zoom Camera</label>
+            <select class="select" id="selectZoom"><option value="1">Middle Click</option><option value="0">Left Click</option><option value="2">Right Click</option></select>
+          </div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-title">Experimental</div>
+          <div class="switch-row"><span class="switch-label">Enable Raycasting</span><label class="switch"><input type="checkbox" id="cbRaycastExp" checked><span class="slider"></span></label></div>
+          <div class="switch-row"><span class="switch-label">Enable 3D Mouse</span><label class="switch"><input type="checkbox" id="cb3DMouseExp"><span class="slider"></span></label></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+    <div class="status-bar">
+      <div class="status-left">
+        <div class="status-item"><span class="status-dot" id="connDot"></span><span id="connText">Disconnected</span></div>
+        <div class="status-item"><span id="fileStatus">No file</span></div>
+      </div>
+      <div class="status-right" style="display: flex; align-items: center; gap: 16px;">
+        <div class="status-item"><span id="renderStats">—</span></div>
+      </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+    <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal">
+        <h2 class="modal-title" id="modalTitle">Confirm</h2>
+        <p class="modal-desc" id="modalDesc"></p>
+        <div class="modal-actions">
+          <button class="btn" id="modalCancel">Cancel</button>
+          <button class="btn btn-primary" id="modalConfirm">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <style>
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </div>
+
+  <script>
+    let scene, camera, renderer, controls;
+    let toolpathGroup, rapidGroup, gridGroup, machineGroup;
+    let gcodeLines = [];
+    let currentLine = 0;
+    let isPlaying = false;
+    let playSpeed = 1;
+    let animationId = null;
+    let fileHandle = null;
+    let gcodeContent = '';
+    let parsedGcode = [];
+    let currentPosition = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 };
+    let feedRate = 0;
+    let spindleSpeed = 0;
+    let units = 'mm';
+    let plane = 'XY';
+    let distanceMode = 'abs';
+    let diameterMode = false;
+    let zUp = true;
+
+    let showGrid = true;
+    let showRapid = true;
+    let showPoints = false;
+    let hidePath = false;
+    let fiveAxis = false;
+    let raycastEnabled = true;
+
+    const els = {
+      btnOpen: document.getElementById('btnOpen'),
+      btnSave: document.getElementById('btnSave'),
+      btnSaveAs: document.getElementById('btnSaveAs'),
+      btnNew: document.getElementById('btnNew'),
+      btnSample: document.getElementById('btnSample'),
+      btnUndo: document.getElementById('btnUndo'),
+      btnRedo: document.getElementById('btnRedo'),
+      btnPlot: document.getElementById('btnPlot'),
+      btnClearPlot: document.getElementById('btnClearPlot'),
+      btnFullscreen: document.getElementById('btnFullscreen'),
+      btnSettings: document.getElementById('btnSettings'),
+      btnCloseSettings: document.getElementById('btnCloseSettings'),
+      sidebarTabs: document.querySelectorAll('.sidebar-tab'),
+      sidebarPanels: document.querySelectorAll('.sidebar-panel'),
+      settingsPanel: document.getElementById('settingsPanel'),
+      sidebar: document.getElementById('sidebar'),
+      sidebarOverlay: document.getElementById('sidebarOverlay'),
+      mainCanvas: document.getElementById('mainCanvas'),
+      threeCanvas: document.getElementById('threeCanvas'),
+      viewcube: document.getElementById('viewcube'),
+      controlsOverlay: document.getElementById('controlsOverlay'),
+      loadingOverlay: document.getElementById('loadingOverlay'),
+      loadingText: document.getElementById('loadingText'),
+      ctrlPlay: document.getElementById('ctrlPlay'),
+      playIcon: document.getElementById('playIcon'),
+      pauseIcon: document.getElementById('pauseIcon'),
+      ctrlRewind: document.getElementById('ctrlRewind'),
+      ctrlStepBack: document.getElementById('ctrlStepBack'),
+      ctrlStepFwd: document.getElementById('ctrlStepFwd'),
+      ctrlFwd: document.getElementById('ctrlFwd'),
+      toastContainer: document.getElementById('toastContainer'),
+      modalOverlay: document.getElementById('modalOverlay'),
+      modalCancel: document.getElementById('modalCancel'),
+      modalConfirm: document.getElementById('modalConfirm'),
+      droX: document.getElementById('dro-x'),
+      droY: document.getElementById('dro-y'),
+      droZ: document.getElementById('dro-z'),
+      droA: document.getElementById('dro-a'),
+      droB: document.getElementById('dro-b'),
+      droC: document.getElementById('dro-c'),
+      droFeed: document.getElementById('dro-feed'),
+      droSpindle: document.getElementById('dro-spindle'),
+      progressBar: document.getElementById('progressBar'),
+      progressText: document.getElementById('progressText'),
+      fileInfo: document.getElementById('fileInfo'),
+      gcodeStats: document.getElementById('gcodeStats'),
+      cbZUp: document.getElementById('cbZUp'),
+      cbDiameter: document.getElementById('cbDiameter'),
+      selectUnits: document.getElementById('selectUnits'),
+      selectPlane: document.getElementById('selectPlane'),
+      selectDistance: document.getElementById('selectDistance'),
+      cbShowGrid: document.getElementById('cbShowGrid'),
+      cbShowRapid: document.getElementById('cbShowRapid'),
+      cbShowPoints: document.getElementById('cbShowPoints'),
+      cbHidePath: document.getElementById('cbHidePath'),
+      cbFiveAxis: document.getElementById('cbFiveAxis'),
+      cbRaycast: document.getElementById('cbRaycast'),
+      cb3DMouse: document.getElementById('cb3DMouse'),
+      selectPan: document.getElementById('selectPan'),
+      selectOrbit: document.getElementById('selectOrbit'),
+      selectZoom: document.getElementById('selectZoom'),
+      cbRaycastExp: document.getElementById('cbRaycastExp'),
+      cb3DMouseExp: document.getElementById('cb3DMouseExp'),
+      connDot: document.getElementById('connDot'),
+      connText: document.getElementById('connText'),
+      fileStatus: document.getElementById('fileStatus'),
+      renderStats: document.getElementById('renderStats'),
+    };
+
+    let modalResolve = null;
+
+    function initThree() {
+      const canvas = els.threeCanvas;
+      const rect = canvas.getBoundingClientRect();
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setSize(rect.width, rect.height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setClearColor(0x08090a, 1);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x08090a);
+
+      camera = new THREE.PerspectiveCamera(45, rect.width / rect.height, 0.1, 10000);
+      camera.position.set(100, 100, 100);
+      camera.lookAt(0, 0, 0);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.enablePan = true;
+      controls.minDistance = 1;
+      controls.maxDistance = 5000;
+      controls.target.set(0, 0, 0);
+
+      const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+      scene.add(ambient);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      dirLight.position.set(100, 200, 100);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 1;
+      dirLight.shadow.camera.far = 500;
+      dirLight.shadow.camera.left = -200;
+      dirLight.shadow.camera.right = 200;
+      dirLight.shadow.camera.top = 200;
+      dirLight.shadow.camera.bottom = -200;
+      scene.add(dirLight);
+
+      const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
+      fillLight.position.set(-100, 50, -100);
+      scene.add(fillLight);
+
+      toolpathGroup = new THREE.Group();
+      toolpathGroup.name = 'toolpath';
+      scene.add(toolpathGroup);
+
+      rapidGroup = new THREE.Group();
+      rapidGroup.name = 'rapid';
+      scene.add(rapidGroup);
+
+      gridGroup = new THREE.Group();
+      gridGroup.name = 'grid';
+      scene.add(gridGroup);
+
+      machineGroup = new THREE.Group();
+      machineGroup.name = 'machine';
+      scene.add(machineGroup);
+
+      createGrid();
+      createMachine();
+      createViewCube();
+
+      animate();
+      window.addEventListener('resize', onResize);
+    }
+
+    function clearGroup(group) {
+      if (group) {
+        while (group.children.length > 0) {
+          group.remove(group.children[0]);
+        }
+      }
+    }
+
+    function createGrid() {
+      clearGroup(gridGroup);
+
+      const size = 200;
+      const divisions = 20;
+      const gridHelper = new THREE.GridHelper(size, divisions, 0x23252a, 0x141516);
+      gridHelper.material.opacity = 0.5;
+      gridHelper.material.transparent = true;
+      gridGroup.add(gridHelper);
+
+      const axisLength = 150;
+      const axisGeometry = new THREE.BufferGeometry();
+      const axisVertices = new Float32Array([
+        0, 0, 0, axisLength, 0, 0,
+        0, 0, 0, 0, axisLength, 0,
+        0, 0, 0, 0, 0, axisLength
+      ]);
+      const axisColors = new Float32Array([
+        1, 0.3, 0.3, 1, 0.3, 0.3,
+        0.3, 1, 0.3, 0.3, 1, 0.3,
+        0.3, 0.3, 1, 0.3, 0.3, 1
+      ]);
+      axisGeometry.setAttribute('position', new THREE.Float32BufferAttribute(axisVertices, 3));
+      axisGeometry.setAttribute('color', new THREE.Float32BufferAttribute(axisColors, 3));
+      const axisMaterial = new THREE.LineBasicMaterial({ vertexColors: true, linewidth: 3 });
+      const axisLines = new THREE.LineSegments(axisGeometry, axisMaterial);
+      gridGroup.add(axisLines);
+
+      const createLabel = (text, position, color) => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 128;
+        canvas.height = 64;
+        ctx.font = 'bold 32px Inter';
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.fillText(text, 64, 40);
+        const texture = new THREE.CanvasTexture(canvas);
+        const spriteMaterial = new THREE.SpriteMaterial({ map: texture, transparent: true });
+        const sprite = new THREE.Sprite(spriteMaterial);
+        sprite.position.copy(position);
+        sprite.scale.set(40, 20, 1);
+        return sprite;
+      };
+
+      gridGroup.add(createLabel('X', new THREE.Vector3(axisLength + 10, 0, 0), '#ff6b6b'));
+      gridGroup.add(createLabel('Y', new THREE.Vector3(0, axisLength + 10, 0), '#6bff6b'));
+      gridGroup.add(createLabel(zUp ? 'Z' : 'Y', new THREE.Vector3(0, 0, axisLength + 10), '#6b6bff'));
+    }
+
+    function createMachine() {
+      const boxGeometry = new THREE.BoxGeometry(400, 400, 300);
+      const boxEdges = new THREE.EdgesGeometry(boxGeometry);
+      const boxMaterial = new THREE.LineBasicMaterial({ color: 0x23252a, transparent: true, opacity: 0.3 });
+      const boxLines = new THREE.LineSegments(boxEdges, boxMaterial);
+      boxLines.position.set(0, 0, 150);
+      machineGroup.add(boxLines);
+
+      const spindleGeo = new THREE.CylinderGeometry(8, 8, 40, 16);
+      const spindleMat = new THREE.MeshStandardMaterial({ color: 0x373a3c, metalness: 0.8, roughness: 0.2 });
+      const spindle = new THREE.Mesh(spindleGeo, spindleMat);
+      spindle.position.set(0, 0, 280);
+      spindle.castShadow = true;
+      machineGroup.add(spindle);
+
+      const holderGeo = new THREE.CylinderGeometry(12, 10, 30, 16);
+      const holderMat = new THREE.MeshStandardMaterial({ color: 0x4a4d50, metalness: 0.7, roughness: 0.3 });
+      const holder = new THREE.Mesh(holderGeo, holderMat);
+      holder.position.set(0, 0, 255);
+      holder.castShadow = true;
+      machineGroup.add(holder);
+
+      const toolGeo = new THREE.CylinderGeometry(3, 3, 50, 12);
+      const toolMat = new THREE.MeshStandardMaterial({ color: 0x2c2c2c, metalness: 0.9, roughness: 0.1 });
+      const tool = new THREE.Mesh(toolGeo, toolMat);
+      tool.position.set(0, 0, 220);
+      tool.castShadow = true;
+      machineGroup.add(tool);
+
+      const wpGeo = new THREE.BoxGeometry(200, 150, 50);
+      const wpEdges = new THREE.EdgesGeometry(wpGeo);
+      const wpMat = new THREE.LineBasicMaterial({ color: 0x7170ff, transparent: true, opacity: 0.5 });
+      const wpLines = new THREE.LineSegments(wpEdges, wpMat);
+      wpLines.position.set(0, 0, 25);
+      machineGroup.add(wpLines);
+    }
+
+    function createViewCube() {
+      const container = els.viewcube;
+      const vcRenderer = new THREE.WebGLRenderer({ canvas: container, antialias: true, alpha: true });
+      vcRenderer.setSize(100, 100);
+      vcRenderer.setPixelRatio(window.devicePixelRatio);
+
+      const vcScene = new THREE.Scene();
+      const vcCamera = new THREE.OrthographicCamera(-50, 50, 50, -50, 0.1, 1000);
+      vcCamera.position.set(100, 100, 100);
+      vcCamera.lookAt(0, 0, 0);
+      vcCamera.zoom = 1.5;
+      vcCamera.updateProjectionMatrix();
+
+      const vcControls = new THREE.OrbitControls(vcCamera, vcRenderer.domElement);
+      vcControls.enableDamping = true;
+      vcControls.enablePan = false;
+      vcControls.enableZoom = false;
+      vcControls.enableRotate = true;
+      vcControls.autoRotate = false;
+
+      const cubeGeo = new THREE.BoxGeometry(80, 80, 80);
+      const cubeEdges = new THREE.EdgesGeometry(cubeGeo);
+      const cubeMat = new THREE.LineBasicMaterial({ color: 0x7170ff, transparent: true, opacity: 0.8 });
+      const cube = new THREE.LineSegments(cubeEdges, cubeMat);
+      vcScene.add(cube);
+
+      const faces = [
+        { normal: new THREE.Vector3(1, 0, 0), label: 'X', color: '#ff6b6b' },
+        { normal: new THREE.Vector3(0, 1, 0), label: 'Y', color: '#6bff6b' },
+        { normal: new THREE.Vector3(0, 0, 1), label: zUp ? 'Z' : 'Y', color: '#6b6bff' },
+        { normal: new THREE.Vector3(-1, 0, 0), label: '-X', color: '#ff6b6b' },
+        { normal: new THREE.Vector3(0, -1, 0), label: '-Y', color: '#6bff6b' },
+        { normal: new THREE.Vector3(0, 0, -1), label: zUp ? '-Z' : '-Y', color: '#6b6bff' },
+      ];
+
+      faces.forEach(f => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = f.color;
+        ctx.beginPath();
+        ctx.arc(32, 32, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#08090a';
+        ctx.font = 'bold 24px Inter';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(f.label, 32, 32);
+        const tex = new THREE.CanvasTexture(canvas);
+        const sprMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+        const sprite = new THREE.Sprite(sprMat);
+        sprite.position.copy(f.normal.clone().multiplyScalar(55));
+        sprite.scale.set(30, 30, 1);
+        vcScene.add(sprite);
+      });
+
+      window.vcRender = () => vcRenderer.render(vcScene, vcCamera);
+      window.vcSync = () => { vcCamera.quaternion.copy(camera.quaternion); vcControls.update(); };
+
+      container.style.pointerEvents = 'auto';
+      let raycaster = new THREE.Raycaster();
+      let mouse = new THREE.Vector2();
+      container.addEventListener('click', (e) => {
+        const rect = container.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, vcCamera);
+        const intersects = raycaster.intersectObject(cube);
+        if (intersects.length > 0) {
+          const face = intersects[0].face;
+          const normal = face.normal.clone().applyMatrix4(new THREE.Matrix3().getNormalMatrix(cube.matrixWorld));
+          const views = {
+            '1,0,0': () => setView('right'),
+            '0,1,0': () => setView('top'),
+            '0,0,1': () => setView('front'),
+            '-1,0,0': () => setView('left'),
+            '0,-1,0': () => setView('bottom'),
+            '0,0,-1': () => setView('back'),
+          };
+          const key = `${Math.round(normal.x)},${Math.round(normal.y)},${Math.round(normal.z)}`;
+          if (views[key]) views[key]();
+        }
+      });
+    }
+
+    function setView(view) {
+      const distance = 200;
+      const positions = {
+        'front': new THREE.Vector3(0, 0, distance),
+        'back': new THREE.Vector3(0, 0, -distance),
+        'left': new THREE.Vector3(-distance, 0, 0),
+        'right': new THREE.Vector3(distance, 0, 0),
+        'top': new THREE.Vector3(0, distance, 0),
+        'bottom': new THREE.Vector3(0, -distance, 0),
+      };
+      if (positions[view]) {
+        const target = positions[view];
+        new TWEEN.Tween(camera.position).to({ x: target.x, y: target.y, z: target.z }, 500).easing(TWEEN.Easing.Quadratic.Out).start();
+        new TWEEN.Tween(controls.target).to({ x: 0, y: 0, z: 0 }, 500).easing(TWEEN.Easing.Quadratic.Out).start();
+      }
+    }
+
+    window.TWEEN = {
+      tweens: [],
+      Easing: { Quadratic: { Out: (k) => k * (2 - k) } },
+      add: function(tween) { this.tweens.push(tween); },
+      remove: function(tween) { const i = this.tweens.indexOf(tween); if (i !== -1) this.tweens.splice(i, 1); },
+      update: function(time) {
+        if (this.tweens.length === 0) return false;
+        let i = 0;
+        while (i < this.tweens.length) {
+          if (this.tweens[i].update(time)) i++;
+          else this.tweens.splice(i, 1);
+        }
+        return true;
+      }
+    };
+
+    function TWEEN_Tween(object) {
+      this.object = object;
+      this.valuesStart = {};
+      this.valuesEnd = {};
+      this.duration = 1000;
+      this.easingFunction = TWEEN.Easing.Quadratic.Out;
+      this.startTime = null;
+    }
+    TWEEN_Tween.prototype = {
+      to: function(properties, duration) { this.valuesEnd = properties; this.duration = duration || 1000; return this; },
+      easing: function(easing) { this.easingFunction = easing; return this; },
+      start: function(time) {
+        this.startTime = time || performance.now();
+        for (const key in this.valuesEnd) this.valuesStart[key] = this.object[key];
+        TWEEN.add(this);
+        return this;
+      },
+      update: function(time) {
+        if (this.startTime === null) return true;
+        const elapsed = time - this.startTime;
+        if (elapsed >= this.duration) { Object.assign(this.object, this.valuesEnd); return false; }
+        const progress = this.easingFunction(elapsed / this.duration);
+        for (const key in this.valuesEnd) {
+          const start = this.valuesStart[key];
+          const end = this.valuesEnd[key];
+          this.object[key] = start + (end - start) * progress;
+        }
+        return true;
+      }
+    };
+
+    function animate() {
+      animationId = requestAnimationFrame(animate);
+      const time = performance.now();
+      TWEEN.update(time);
+      if (controls) controls.update();
+      if (window.vcSync) window.vcSync();
+      if (window.vcRender) window.vcRender();
+      if (isPlaying) playStep();
+      if (renderer.info) {
+        els.renderStats.textContent = `${renderer.info.render.triangles} tris | ${renderer.info.render.calls} calls | ${(renderer.info.memory.geometries / 1024).toFixed(1)} MB`;
+      }
+      renderer.render(scene, camera);
+    }
+
+    function onResize() {
+      const canvas = els.threeCanvas;
+      const rect = canvas.getBoundingClientRect();
+      camera.aspect = rect.width / rect.height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(rect.width, rect.height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    }
+
+    function parseGCode(content) {
+      const lines = content.split('\n');
+      const parsed = [];
+      let lineNum = 0;
+      let modalState = { motion: 'G0', plane: 'XY', distance: 'abs', units: 'mm', feedRate: 0, spindle: 0, tool: 0 };
+
+      for (const rawLine of lines) {
+        lineNum++;
+        const line = rawLine && typeof rawLine === 'string' ? rawLine.trim() : '';
+        if (!line || line.startsWith(';') || line.startsWith('(')) {
+          parsed.push({ lineNum, raw: rawLine, type: 'comment', original: rawLine });
+          continue;
+        }
+
+        const match = line.match(/^([GM])(\d+)(.*)/i);
+        if (!match) {
+          parsed.push({ lineNum, raw: rawLine, type: 'unknown', original: rawLine });
+          continue;
+        }
+
+        const type = match[1].toUpperCase();
+        const code = parseInt(match[2]);
+        const args = match[3].trim();
+
+        const parsedArgs = {};
+        const argRegex = /([A-Za-z])([+-]?\d*\.?\d+)/g;
+        let argMatch;
+        while ((argMatch = argRegex.exec(args)) !== null) {
+          parsedArgs[argMatch[1].toUpperCase()] = parseFloat(argMatch[2]);
+        }
+
+        let gcodeType = 'other';
+        let description = '';
+
+        if (type === 'G') {
+          switch (code) {
+            case 0: gcodeType = 'rapid'; modalState.motion = 'G0'; description = 'Rapid move'; break;
+            case 1: gcodeType = 'feed'; modalState.motion = 'G1'; description = 'Linear feed'; break;
+            case 2: gcodeType = 'arc'; modalState.motion = 'G2'; description = 'CW arc'; break;
+            case 3: gcodeType = 'arc'; modalState.motion = 'G3'; description = 'CCW arc'; break;
+            case 4: gcodeType = 'dwell'; description = 'Dwell'; break;
+            case 17: modalState.plane = 'XY'; description = 'XY plane'; break;
+            case 18: modalState.plane = 'ZX'; description = 'ZX plane'; break;
+            case 19: modalState.plane = 'YZ'; description = 'YZ plane'; break;
+            case 20: modalState.units = 'in'; description = 'Inches'; break;
+            case 21: modalState.units = 'mm'; description = 'Millimeters'; break;
+            case 28: case 28.1: case 28.2: case 28.3: case 28.4: case 28.5: case 28.6: description = 'Home'; break;
+            case 30: description = 'End program'; break;
+            case 40: description = 'Cancel cutter comp'; break;
+            case 41: description = 'Cutter comp left'; break;
+            case 42: description = 'Cutter comp right'; break;
+            case 43: description = 'Tool length comp +'; break;
+            case 44: description = 'Tool length comp -'; break;
+            case 49: description = 'Cancel tool length comp'; break;
+            case 53: description = 'Machine coords'; break;
+            case 54: case 55: case 56: case 57: case 58: case 59: description = `Work offset G${code}`; break;
+            case 61: description = 'Exact stop'; break;
+            case 64: description = 'Continuous path'; break;
+            case 80: description = 'Cancel canned cycle'; break;
+            case 90: modalState.distance = 'abs'; description = 'Absolute'; break;
+            case 91: modalState.distance = 'inc'; description = 'Incremental'; break;
+            case 92: description = 'Set position'; break;
+            case 94: description = 'Feed per minute'; break;
+            case 95: description = 'Feed per rev'; break;
+            case 98: description = 'Return to initial plane'; break;
+            case 99: description = 'Return to R plane'; break;
+            default: description = `G${code}`;
+          }
+        } else if (type === 'M') {
+          switch (code) {
+            case 0: description = 'Program stop'; break;
+            case 1: description = 'Optional stop'; break;
+            case 2: description = 'End program'; break;
+            case 3: modalState.spindle = 'CW'; description = 'Spindle CW'; break;
+            case 4: modalState.spindle = 'CCW'; description = 'Spindle CCW'; break;
+            case 5: modalState.spindle = 0; description = 'Spindle stop'; break;
+            case 6: description = 'Tool change'; break;
+            case 7: description = 'Mist coolant'; break;
+            case 8: description = 'Flood coolant'; break;
+            case 9: description = 'Coolant off'; break;
+            case 30: description = 'Program end'; break;
+            case 98: case 99: description = 'Canned cycle return'; break;
+            default: description = `M${code}`;
+          }
+        }
+
+        if (parsedArgs.F !== undefined) modalState.feedRate = parsedArgs.F;
+        if (parsedArgs.S !== undefined) modalState.spindle = parsedArgs.S;
+        if (parsedArgs.T !== undefined) modalState.tool = parsedArgs.T;
+
+        parsed.push({
+          lineNum,
+          raw: rawLine,
+          type: gcodeType,
+          code: `${type}${code}`,
+          args: parsedArgs,
+          modalState: { ...modalState },
+          description,
+          original: rawLine
+        });
+      }
+
+      return parsed;
+    }
+
+    function clearGroup(group) {
+      if (group) {
+        while (group.children.length > 0) {
+          group.remove(group.children[0]);
+        }
+      }
+    }
+
+    function plotToolpath() {
+      if (!parsedGcode.length) return;
+
+      clearGroup(toolpathGroup);
+      clearGroup(rapidGroup);
+
+      let lastPos = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 };
+      let modalState = { motion: 'G0', plane: 'XY', distance: 'abs', units: 'mm' };
+
+      const feedMaterial = new THREE.LineBasicMaterial({ color: 0x7170ff, linewidth: 2, transparent: true, opacity: 0.8 });
+      const rapidMaterial = new THREE.LineBasicMaterial({ color: 0xf59e0b, linewidth: 1, transparent: true, opacity: 0.5, dashSize: 5, gapSize: 3 });
+      const pointMaterial = new THREE.PointsMaterial({ color: 0x10b981, size: 3, sizeAttenuation: false });
+
+      let feedPoints = [];
+      let rapidPoints = [];
+      let pointPositions = [];
+
+      for (const cmd of parsedGcode) {
+        if (cmd.type === 'rapid' || cmd.type === 'feed') {
+          const newPos = { ...lastPos };
+          const args = cmd.args;
+
+          if (modalState.distance === 'abs') {
+            if (args.X !== undefined) newPos.x = args.X;
+            if (args.Y !== undefined) newPos.y = args.Y;
+            if (args.Z !== undefined) newPos.z = args.Z;
+            if (args.A !== undefined) newPos.a = args.A;
+            if (args.B !== undefined) newPos.b = args.B;
+            if (args.C !== undefined) newPos.c = args.C;
+          } else {
+            if (args.X !== undefined) newPos.x += args.X;
+            if (args.Y !== undefined) newPos.y += args.Y;
+            if (args.Z !== undefined) newPos.z += args.Z;
+            if (args.A !== undefined) newPos.a += args.A;
+            if (args.B !== undefined) newPos.b += args.B;
+            if (args.C !== undefined) newPos.c += args.C;
+          }
+
+          if (diameterMode && args.X !== undefined) {
+            newPos.x = newPos.x / 2;
+          }
+
+          let x = newPos.x, y = newPos.y, z = newPos.z;
+          if (modalState.units === 'in') { x *= 25.4; y *= 25.4; z *= 25.4; }
+
+          let vx = x, vy = y, vz = z;
+          if (modalState.plane === 'ZX') { vx = x; vy = z; vz = y; }
+          else if (modalState.plane === 'YZ') { vx = z; vy = x; vz = y; }
+
+          let sx = lastPos.x, sy = lastPos.y, sz = lastPos.z;
+          if (modalState.units === 'in') { sx *= 25.4; sy *= 25.4; sz *= 25.4; }
+          if (modalState.plane === 'ZX') { sx = lastPos.x; sy = lastPos.z; sz = lastPos.y; }
+          else if (modalState.plane === 'YZ') { sx = lastPos.z; sy = lastPos.x; sz = lastPos.y; }
+          if (diameterMode) sx = sx / 2;
+
+          const startVec = new THREE.Vector3(sx, sy, sz);
+          const endVec = new THREE.Vector3(vx, vy, vz);
+
+          if (cmd.type === 'rapid') {
+            rapidPoints.push(startVec.clone(), endVec.clone());
+          } else {
+            feedPoints.push(startVec.clone(), endVec.clone());
+            if (showPoints) pointPositions.push(endVec.clone());
+          }
+
+          lastPos = { ...newPos };
+        }
+
+        if (cmd.code && typeof cmd.code === 'string' && cmd.code.startsWith('G')) {
+          const g = parseInt(cmd.code.slice(1));
+          if ([0,1,2,3].includes(g)) modalState.motion = `G${g}`;
+          if ([17,18,19].includes(g)) modalState.plane = g === 17 ? 'XY' : g === 18 ? 'ZX' : 'YZ';
+          if ([20,21].includes(g)) modalState.units = g === 20 ? 'in' : 'mm';
+          if ([90,91].includes(g)) modalState.distance = g === 90 ? 'abs' : 'inc';
+        } else if (cmd.code && typeof cmd.code === 'string' && cmd.code.startsWith('M')) {
+          const m = parseInt(cmd.code.slice(1));
+          if ([3,4,5].includes(m)) modalState.spindle = m === 3 ? 'CW' : m === 4 ? 'CCW' : 0;
+        }
+      }
+
+      if (rapidPoints.length > 0) {
+        const geo = new THREE.BufferGeometry().setFromPoints(rapidPoints);
+        const line = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xf59e0b, linewidth: 1, transparent: true, opacity: 0.5, dashSize: 5, gapSize: 3 }));
+        rapidGroup.add(line);
+      }
+
+      if (feedPoints.length > 0) {
+        const geo = new THREE.BufferGeometry().setFromPoints(feedPoints);
+        const line = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x7170ff, linewidth: 2, transparent: true, opacity: 0.8 }));
+        toolpathGroup.add(line);
+      }
+
+      if (showPoints && pointPositions.length > 0) {
+        const geo = new THREE.BufferGeometry().setFromPoints(pointPositions);
+        const points = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x10b981, size: 3, sizeAttenuation: false }));
+        toolpathGroup.add(points);
+      }
+
+      if (feedPoints.length > 0) {
+        const startGeo = new THREE.SphereGeometry(3, 8, 8);
+        const startMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+        const startMesh = new THREE.Mesh(startGeo, startMat);
+        startMesh.position.copy(feedPoints[0]);
+        toolpathGroup.add(startMesh);
+
+        const endGeo = new THREE.SphereGeometry(3, 8, 8);
+        const endMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        const endMesh = new THREE.Mesh(endGeo, endMat);
+        endMesh.position.copy(feedPoints[feedPoints.length - 1]);
+        toolpathGroup.add(endMesh);
+      }
+
+      if (feedPoints.length > 0 || rapidPoints.length > 0) {
+        const allPoints = [...feedPoints, ...rapidPoints];
+        const box = new THREE.Box3().setFromPoints(allPoints);
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const distance = maxDim * 1.5;
+
+        controls.target.copy(center);
+        const direction = camera.position.clone().sub(controls.target).normalize();
+        camera.position.copy(center.clone().add(direction.multiplyScalar(distance)));
+        controls.update();
+      }
+    }
+
+    function playStep() {
+      if (currentLine >= parsedGcode.length) { pausePlayback(); return; }
+      const cmd = parsedGcode[currentLine];
+      executeCommand(cmd);
+      currentLine++;
+      updateProgress();
+      if (currentLine >= parsedGcode.length) pausePlayback();
+    }
+
+    function executeCommand(cmd) {
+      if (cmd.type === 'rapid' || cmd.type === 'feed') {
+        animateTool(cmd);
+      } else if (cmd.code && typeof cmd.code === 'string' && cmd.code.startsWith('M')) {
+        const m = parseInt(cmd.code.slice(1));
+        if (m === 3) spindleSpeed = 'CW';
+        else if (m === 4) spindleSpeed = 'CCW';
+        else if (m === 5) spindleSpeed = 0;
+      }
+      updateDRO();
+    }
+
+    function animateTool(cmd) {
+      const args = cmd.args;
+      if (args.X !== undefined) currentPosition.x = args.X;
+      if (args.Y !== undefined) currentPosition.y = args.Y;
+      if (args.Z !== undefined) currentPosition.z = args.Z;
+      if (args.A !== undefined) currentPosition.a = args.A;
+      if (args.B !== undefined) currentPosition.b = args.B;
+      if (args.C !== undefined) currentPosition.c = args.C;
+      if (cmd.args.F !== undefined) feedRate = cmd.args.F;
+    }
+
+    function updateDRO() {
+      els.droX.textContent = currentPosition.x.toFixed(4);
+      els.droY.textContent = currentPosition.y.toFixed(4);
+      els.droZ.textContent = currentPosition.z.toFixed(4);
+      els.droA.textContent = currentPosition.a.toFixed(4) + '°';
+      els.droB.textContent = currentPosition.b.toFixed(4) + '°';
+      els.droC.textContent = currentPosition.c.toFixed(4) + '°';
+      els.droFeed.textContent = `${feedRate} ${units}/min`;
+      els.droSpindle.textContent = `${spindleSpeed} RPM`;
+    }
+
+    function updateProgress() {
+      const pct = (currentLine / parsedGcode.length) * 100;
+      els.progressBar.style.width = `${pct}%`;
+      els.progressText.textContent = `${Math.round(pct)}%`;
+    }
+
+    function playPauseToggle() {
+      isPlaying = !isPlaying;
+      if (isPlaying) { els.playIcon.style.display = 'none'; els.pauseIcon.style.display = 'block'; els.ctrlPlay.classList.add('playing'); }
+      else { els.playIcon.style.display = 'block'; els.pauseIcon.style.display = 'none'; els.ctrlPlay.classList.remove('playing'); }
+    }
+
+    function pausePlayback() { isPlaying = false; els.playIcon.style.display = 'block'; els.pauseIcon.style.display = 'none'; els.ctrlPlay.classList.remove('playing'); }
+
+    function rewindPlayback() { currentLine = 0; currentPosition = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 }; feedRate = 0; spindleSpeed = 0; updateDRO(); updateProgress(); plotToolpath(); }
+
+    function stepForward() { if (currentLine < parsedGcode.length) playStep(); }
+    function stepBackward() { if (currentLine > 0) { currentLine--; plotToolpath(); updateProgress(); } }
+
+    async function openFile() {
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          types: [{ description: 'GCode Files', accept: { 'text/plain': ['.gcode', '.nc', '.ngc', '.tap', '.txt'] } }],
+          multiple: false
+        });
+        fileHandle = handle;
+        await loadFile(handle);
+      } catch (e) { if (e.name !== 'AbortError') showToast('Failed to open file: ' + e.message, 'error'); }
+    }
+
+    async function loadFile(handle) {
+      showLoading('Loading file...');
+      const file = await handle.getFile();
+      gcodeContent = await file.text();
+      parsedGcode = parseGCode(gcodeContent);
+
+      els.fileInfo.textContent = `${file.name} (${formatBytes(file.size)})`;
+      els.fileStatus.textContent = file.name;
+      els.gcodeStats.textContent = `${parsedGcode.length} lines • ${parsedGcode.filter(c => c.type === 'feed').length} feed moves • ${parsedGcode.filter(c => c.type === 'rapid').length} rapid moves`;
+      els.btnSave.disabled = false;
+      els.btnSaveAs.disabled = false;
+      els.btnPlot.disabled = false;
+
+      currentLine = 0;
+      currentPosition = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 };
+      feedRate = 0;
+      spindleSpeed = 0;
+      updateDRO();
+      updateProgress();
+
+      plotToolpath();
+      hideLoading();
+      showToast(`Loaded ${file.name}`, 'success');
+    }
+
+    async function saveFile() {
+      if (!fileHandle) return;
+      try { showToast('Saving...', 'info'); const writable = await fileHandle.createWritable(); await writable.write(gcodeContent); await writable.close(); showToast('File saved successfully', 'success'); }
+      catch (e) { showToast('Save failed: ' + e.message, 'error'); }
+    }
+
+    async function saveFileAs() {
+      try {
+        const handle = await window.showSaveFilePicker({ suggestedName: 'program.gcode', types: [{ description: 'GCode Files', accept: { 'text/plain': ['.gcode', '.nc', '.ngc'] } }] });
+        fileHandle = handle;
+        await saveFile();
+      } catch (e) { if (e.name !== 'AbortError') showToast('Save as failed: ' + e.message, 'error'); }
+    }
+
+    function loadSample() {
+      const sample = `%\nO1000 (Sample Program)\nG21 (mm)\nG90 (Absolute)\nG17 (XY Plane)\nG0 X0 Y0 Z10\nG0 X50 Y50\nG1 Z-5 F500\nG1 X100 Y50 F1000\nG1 X100 Y100\nG1 X50 Y100\nG1 X50 Y50\nG0 Z10\nG0 X0 Y0\nM30\n%\n`;
+      gcodeContent = sample;
+      parsedGcode = parseGCode(gcodeContent);
+      fileHandle = null;
+
+      els.fileInfo.textContent = 'Sample Program (unsaved)';
+      els.fileStatus.textContent = 'Sample Program';
+      els.gcodeStats.textContent = `${parsedGcode.length} lines`;
+      els.btnSave.disabled = false; els.btnSaveAs.disabled = false; els.btnPlot.disabled = false;
+
+      currentLine = 0; currentPosition = { x: 0, y: 0, z: 0, a: 0, b: 0, c: 0 }; feedRate = 0; spindleSpeed = 0;
+      updateDRO(); updateProgress(); plotToolpath();
+      showToast('Sample program loaded', 'success');
+    }
+
+    function showLoading(text) { els.loadingText.textContent = text; els.loadingOverlay.style.display = 'flex'; }
+    function hideLoading() { els.loadingOverlay.style.display = 'none'; }
+    function showToast(message, type = 'info') { const toast = document.createElement('div'); toast.className = `toast ${type}`; toast.textContent = message; els.toastContainer.appendChild(toast); setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(20px)'; setTimeout(() => toast.remove(), 200); }, 4000); }
+    function showModal(title, desc) { return new Promise(resolve => { modalResolve = resolve; els.modalTitle.textContent = title; els.modalDesc.textContent = desc; els.modalOverlay.classList.add('open'); }); }
+    function hideModal(result) { els.modalOverlay.classList.remove('open'); if (modalResolve) { modalResolve(result); modalResolve = null; } }
+    function formatBytes(bytes) { if (bytes < 1024) return bytes + ' B'; if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'; return (bytes / (1024 * 1024)).toFixed(1) + ' MB'; }
+
+    els.btnOpen.addEventListener('click', openFile);
+    els.btnSave.addEventListener('click', saveFile);
+    els.btnSaveAs.addEventListener('click', saveFileAs);
+    els.btnNew.addEventListener('click', () => { gcodeContent = ''; parsedGcode = []; fileHandle = null; plotToolpath(); showToast('New file', 'info'); });
+    els.btnSample.addEventListener('click', loadSample);
+    els.btnPlot.addEventListener('click', plotToolpath);
+    els.btnClearPlot.addEventListener('click', () => { clearGroup(toolpathGroup); clearGroup(rapidGroup); showToast('Plot cleared', 'info'); });
+    els.btnFullscreen.addEventListener('click', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); });
+
+    els.ctrlPlay.addEventListener('click', playPauseToggle);
+    els.ctrlRewind.addEventListener('click', rewindPlayback);
+    els.ctrlStepBack.addEventListener('click', stepBackward);
+    els.ctrlStepFwd.addEventListener('click', stepForward);
+    els.ctrlFwd.addEventListener('click', () => { playSpeed = playSpeed === 1 ? 5 : 1; showToast(`Speed: ${playSpeed}x`, 'info'); });
+
+    els.btnSettings.addEventListener('click', () => { els.settingsPanel.classList.add('open'); });
+    els.btnCloseSettings.addEventListener('click', () => { els.settingsPanel.classList.remove('open'); });
+
+    els.sidebarTabs.forEach(tab => { tab.addEventListener('click', () => { els.sidebarTabs.forEach(t => t.classList.remove('active')); els.sidebarPanels.forEach(p => p.classList.remove('active')); tab.classList.add('active'); document.getElementById('panel-' + tab.dataset.tab).classList.add('active'); }); });
+
+    els.cbZUp.addEventListener('change', (e) => { zUp = e.target.checked; showToast(zUp ? 'Z-Up (Vertical)' : 'Y-Up (Horizontal)', 'info'); });
+    els.cbDiameter.addEventListener('change', (e) => { diameterMode = e.target.checked; showToast(diameterMode ? 'Diameter mode ON' : 'Diameter mode OFF', 'info'); plotToolpath(); });
+    els.selectUnits.addEventListener('change', (e) => { units = e.target.value; showToast(`Units: ${e.target.value}`, 'info'); plotToolpath(); });
+    els.selectPlane.addEventListener('change', (e) => { plane = e.target.value; showToast(`Plane: ${e.target.value}`, 'info'); });
+    els.selectDistance.addEventListener('change', (e) => { distanceMode = e.target.value; showToast(`Distance: ${e.target.value}`, 'info'); });
+
+    els.cbShowGrid.addEventListener('change', (e) => { showGrid = e.target.checked; gridGroup.visible = e.target.checked; });
+    els.cbShowRapid.addEventListener('change', (e) => { showRapid = e.target.checked; rapidGroup.visible = e.target.checked; });
+    els.cbShowPoints.addEventListener('change', (e) => { showPoints = e.target.checked; plotToolpath(); });
+    els.cbHidePath.addEventListener('change', (e) => { hidePath = e.target.checked; });
+    els.cbFiveAxis.addEventListener('change', (e) => { fiveAxis = e.target.checked; });
+
+    const syncRaycast = (e) => { raycastEnabled = e.target.checked; els.cbRaycast.checked = e.target.checked; els.cbRaycastExp.checked = e.target.checked; };
+    els.cbRaycast.addEventListener('change', syncRaycast);
+    els.cbRaycastExp.addEventListener('change', syncRaycast);
+
+    const sync3DMouse = (e) => { els.cb3DMouse.checked = e.target.checked; els.cb3DMouseExp.checked = e.target.checked; };
+    els.cb3DMouse.addEventListener('change', sync3DMouse);
+    els.cb3DMouseExp.addEventListener('change', sync3DMouse);
+
+    els.selectPan.addEventListener('change', (e) => { controls.mouseButtons.PAN = parseInt(e.target.value); });
+    els.selectOrbit.addEventListener('change', (e) => { controls.mouseButtons.ORBIT = parseInt(e.target.value); });
+    els.selectZoom.addEventListener('change', (e) => { controls.mouseButtons.ZOOM = parseInt(e.target.value); });
+
+    els.modalCancel.addEventListener('click', () => hideModal(false));
+    els.modalConfirm.addEventListener('click', () => hideModal(true));
+    els.modalOverlay.addEventListener('click', e => { if (e.target === els.modalOverlay) hideModal(false); });
+
+    document.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === ' ') { e.preventDefault(); playPauseToggle(); }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'o') { e.preventDefault(); openFile(); }
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); saveFile(); }
+      if (e.key === 'ArrowRight') { stepForward(); }
+      if (e.key === 'ArrowLeft') { stepBackward(); }
+      if (e.key === 'Home') { rewindPlayback(); }
+    });
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(event => {
+      document.addEventListener(event, e => { e.preventDefault(); e.stopPropagation(); }, false);
+    });
+    document.addEventListener('drop', async e => {
+      const file = e.dataTransfer.files[0];
+      if (file && (file.name.endsWith('.gcode') || file.name.endsWith('.nc') || file.name.endsWith('.ngc') || file.name.endsWith('.tap'))) {
+        try { const handle = await window.showSaveFilePicker({ suggestedName: file.name }); const writable = await handle.createWritable(); await writable.write(await file.arrayBuffer()); await writable.close(); fileHandle = handle; await loadFile(handle); }
+        catch (err) { if (err.name !== 'AbortError') showToast('Failed to load dropped file', 'error'); }
+      }
+    }, false);
+
+    if (!('showOpenFilePicker' in window)) { showToast('File System Access API not supported - Save will not work', 'warning'); els.btnSave.style.display = 'none'; els.btnSaveAs.style.display = 'none'; }
+
+    initThree();
+    showToast('NC Viewer Pro ready', 'success');
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script>
+  // OrbitControls inlined from three-stdlib (three@0.160.0)
+  (function () {
+    class OrbitControls {
+      constructor(object, domElement) {
+        this.object = object;
+        this.domElement = domElement;
+        this.enabled = true;
+        this.target = new THREE.Vector3();
+        this.minDistance = 0;
+        this.maxDistance = Infinity;
+        this.minZoom = 0;
+        this.maxZoom = Infinity;
+        this.minPolarAngle = 0;
+        this.maxPolarAngle = Math.PI;
+        this.minAzimuthAngle = -Infinity;
+        this.maxAzimuthAngle = Infinity;
+        this.enableDamping = false;
+        this.dampingFactor = 0.05;
+        this.enableZoom = true;
+        this.zoomSpeed = 1.0;
+        this.enableRotate = true;
+        this.rotateSpeed = 1.0;
+        this.enablePan = true;
+        this.panSpeed = 1.0;
+        this.screenSpacePanning = false;
+        this.autoRotate = false;
+        this.autoRotateSpeed = 2.0;
+        this.keys = { LEFT: 'ArrowLeft', UP: 'ArrowUp', RIGHT: 'ArrowRight', BOTTOM: 'ArrowDown' };
+        this.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+        this.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+        
+        this._state = -1;
+        this._spherical = new THREE.Spherical();
+        this._sphericalDelta = new THREE.Spherical();
+        this._scale = 1;
+        this._panOffset = new THREE.Vector3();
+        this._zoomChanged = false;
+        
+        this._rotateStart = new THREE.Vector2();
+        this._rotateEnd = new THREE.Vector2();
+        this._rotateDelta = new THREE.Vector2();
+        this._panStart = new THREE.Vector2();
+        this._panEnd = new THREE.Vector2();
+        this._panDelta = new THREE.Vector2();
+        this._dollyStart = new THREE.Vector2();
+        this._dollyEnd = new THREE.Vector2();
+        this._dollyDelta = new THREE.Vector2();
+        
+        this._changeEvent = { type: 'change' };
+        this._startEvent = { type: 'start' };
+        this._endEvent = { type: 'end' };
+        
+        this._mouseButtons = { LEFT: 0, MIDDLE: 1, RIGHT: 2 };
+        this._touches = { ONE: 1, TWO: 2 };
+        
+        this._domElementKeyDown = this._onKeyDown.bind(this);
+        this._domElementMouseDown = this._onMouseDown.bind(this);
+        this._domElementMouseMove = this._onMouseMove.bind(this);
+        this._domElementMouseUp = this._onMouseUp.bind(this);
+        this._domElementMouseWheel = this._onMouseWheel.bind(this);
+        this._domElementTouchStart = this._onTouchStart.bind(this);
+        this._domElementTouchMove = this._onTouchMove.bind(this);
+        this._domElementTouchEnd = this._onTouchEnd.bind(this);
+        this._domElementContextMenu = this._onContextMenu.bind(this);
+        
+        this.connect();
+      }
+      
+      connect() {
+        this.domElement.addEventListener('keydown', this._domElementKeyDown);
+        this.domElement.addEventListener('mousedown', this._domElementMouseDown);
+        this.domElement.addEventListener('wheel', this._domElementMouseWheel, { passive: false });
+        this.domElement.addEventListener('touchstart', this._domElementTouchStart, { passive: false });
+        this.domElement.addEventListener('touchend', this._domElementTouchEnd);
+        this.domElement.addEventListener('touchmove', this._domElementTouchMove, { passive: false });
+        this.domElement.addEventListener('contextmenu', this._domElementContextMenu);
+      }
+      
+      dispose() {
+        this.domElement.removeEventListener('keydown', this._domElementKeyDown);
+        this.domElement.removeEventListener('mousedown', this._domElementMouseDown);
+        this.domElement.removeEventListener('wheel', this._domElementMouseWheel);
+        this.domElement.removeEventListener('touchstart', this._domElementTouchStart);
+        this.domElement.removeEventListener('touchend', this._domElementTouchEnd);
+        this.domElement.removeEventListener('touchmove', this._domElementTouchMove);
+        this.domElement.removeEventListener('contextmenu', this._domElementContextMenu);
+        document.removeEventListener('mousemove', this._domElementMouseMove);
+        document.removeEventListener('mouseup', this._domElementMouseUp);
+      }
+      
+      _onKeyDown(event) {
+        if (!this.enabled) return;
+        switch (event.code) {
+          case this.keys.UP:
+            this._pan(0, this._getAutoRotationAngle());
+            break;
+          case this.keys.BOTTOM:
+            this._pan(0, -this._getAutoRotationAngle());
+            break;
+          case this.keys.LEFT:
+            this._pan(this._getAutoRotationAngle(), 0);
+            break;
+          case this.keys.RIGHT:
+            this._pan(-this._getAutoRotationAngle(), 0);
+            break;
+        }
+      }
+      
+      _getAutoRotationAngle() {
+        return 2 * Math.PI / 60 / 60 * this.autoRotateSpeed;
+      }
+      
+      _onMouseDown(event) {
+        if (!this.enabled) return;
+        event.preventDefault();
+        if (event.button === this._mouseButtons.LEFT) {
+          if (!this.enableRotate) return;
+          this._handleMouseDownRotate(event);
+          this._state = 0;
+        } else if (event.button === this._mouseButtons.MIDDLE) {
+          if (!this.enableZoom) return;
+          this._handleMouseDownDolly(event);
+          this._state = 1;
+        } else if (event.button === this._mouseButtons.RIGHT) {
+          if (!this.enablePan) return;
+          this._handleMouseDownPan(event);
+          this._state = 2;
+        }
+        if (this._state !== -1) {
+          document.addEventListener('mousemove', this._domElementMouseMove);
+          document.addEventListener('mouseup', this._domElementMouseUp);
+          this.dispatchEvent(this._startEvent);
+        }
+      }
+      
+      _handleMouseDownRotate(event) {
+        this._rotateStart.set(event.clientX, event.clientY);
+      }
+      
+      _handleMouseDownDolly(event) {
+        this._dollyStart.set(event.clientX, event.clientY);
+      }
+      
+      _handleMouseDownPan(event) {
+        this._panStart.set(event.clientX, event.clientY);
+      }
+      
+      _onMouseMove(event) {
+        if (!this.enabled) return;
+        event.preventDefault();
+        if (this._state === 0) {
+          if (!this.enableRotate) return;
+          this._handleMouseMoveRotate(event);
+        } else if (this._state === 1) {
+          if (!this.enableZoom) return;
+          this._handleMouseMoveDolly(event);
+        } else if (this._state === 2) {
+          if (!this.enablePan) return;
+          this._handleMouseMovePan(event);
+        }
+      }
+      
+      _handleMouseMoveRotate(event) {
+        this._rotateEnd.set(event.clientX, event.clientY);
+        this._rotateDelta.subVectors(this._rotateEnd, this._rotateStart).multiplyScalar(this.rotateSpeed);
+        const element = this.domElement;
+        this._rotateLeft(2 * Math.PI * this._rotateDelta.x / element.clientHeight);
+        this._rotateUp(2 * Math.PI * this._rotateDelta.y / element.clientHeight);
+        this._rotateStart.copy(this._rotateEnd);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _handleMouseMoveDolly(event) {
+        this._dollyEnd.set(event.clientX, event.clientY);
+        this._dollyDelta.subVectors(this._dollyEnd, this._dollyStart);
+        if (this._dollyDelta.y > 0) this._dollyOut(this.zoomSpeed);
+        else if (this._dollyDelta.y < 0) this._dollyIn(this.zoomSpeed);
+        this._dollyStart.copy(this._dollyEnd);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _handleMouseMovePan(event) {
+        this._panEnd.set(event.clientX, event.clientY);
+        this._panDelta.subVectors(this._panEnd, this._panStart).multiplyScalar(this.panSpeed);
+        this._pan(this._panDelta.x, this._panDelta.y);
+        this._panStart.copy(this._panEnd);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _onMouseUp(event) {
+        document.removeEventListener('mousemove', this._domElementMouseMove);
+        document.removeEventListener('mouseup', this._domElementMouseUp);
+        this._state = -1;
+        this.dispatchEvent(this._endEvent);
+      }
+      
+      _onMouseWheel(event) {
+        if (!this.enabled || !this.enableZoom) return;
+        event.preventDefault();
+        if (event.deltaY < 0) this._dollyIn(this.zoomSpeed);
+        else if (event.deltaY > 0) this._dollyOut(this.zoomSpeed);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _onTouchStart(event) {
+        if (!this.enabled) return;
+        const touches = event.touches;
+        if (touches.length === 1) {
+          if (!this.enableRotate) return;
+          this._handleTouchStartRotate(event);
+          this._state = 0;
+        } else if (touches.length === 2) {
+          if (!this.enableZoom && !this.enablePan) return;
+          this._handleTouchStartDollyPan(event);
+          this._state = 1;
+        }
+        if (this._state !== -1) this.dispatchEvent(this._startEvent);
+      }
+      
+      _handleTouchStartRotate(event) {
+        this._rotateStart.set(event.touches[0].clientX, event.touches[0].clientY);
+      }
+      
+      _handleTouchStartDollyPan(event) {
+        const dx = event.touches[0].clientX - event.touches[1].clientX;
+        const dy = event.touches[0].clientY - event.touches[1].clientY;
+        this._dollyStart.set(0, Math.sqrt(dx * dx + dy * dy));
+        const cx = (event.touches[0].clientX + event.touches[1].clientX) * 0.5;
+        const cy = (event.touches[0].clientY + event.touches[1].clientY) * 0.5;
+        this._panStart.set(cx, cy);
+      }
+      
+      _onTouchMove(event) {
+        if (!this.enabled) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const touches = event.touches;
+        if (this._state === 0) {
+          if (!this.enableRotate) return;
+          this._handleTouchMoveRotate(event);
+        } else if (this._state === 1) {
+          if (!this.enableZoom && !this.enablePan) return;
+          this._handleTouchMoveDollyPan(event);
+        }
+      }
+      
+      _handleTouchMoveRotate(event) {
+        this._rotateEnd.set(event.touches[0].clientX, event.touches[0].clientY);
+        this._rotateDelta.subVectors(this._rotateEnd, this._rotateStart).multiplyScalar(this.rotateSpeed);
+        const element = this.domElement;
+        this._rotateLeft(2 * Math.PI * this._rotateDelta.x / element.clientHeight);
+        this._rotateUp(2 * Math.PI * this._rotateDelta.y / element.clientHeight);
+        this._rotateStart.copy(this._rotateEnd);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _handleTouchMoveDollyPan(event) {
+        const dx = event.touches[0].clientX - event.touches[1].clientX;
+        const dy = event.touches[0].clientY - event.touches[1].clientY;
+        this._dollyEnd.set(0, Math.sqrt(dx * dx + dy * dy));
+        this._dollyDelta.subVectors(this._dollyEnd, this._dollyStart);
+        if (this._dollyDelta.y > 0) this._dollyOut(this.zoomSpeed);
+        else if (this._dollyDelta.y < 0) this._dollyIn(this.zoomSpeed);
+        const cx = (event.touches[0].clientX + event.touches[1].clientX) * 0.5;
+        const cy = (event.touches[0].clientY + event.touches[1].clientY) * 0.5;
+        this._panEnd.set(cx, cy);
+        this._panDelta.subVectors(this._panEnd, this._panStart).multiplyScalar(this.panSpeed);
+        this._pan(this._panDelta.x, this._panDelta.y);
+        this._panStart.copy(this._panEnd);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _onTouchEnd(event) {
+        this._state = -1;
+        this.dispatchEvent(this._endEvent);
+      }
+      
+      _onContextMenu(event) {
+        event.preventDefault();
+      }
+      
+      _rotateLeft(angle) {
+        this._sphericalDelta.theta -= angle;
+      }
+      
+      _rotateUp(angle) {
+        this._sphericalDelta.phi -= angle;
+      }
+      
+      _panLeft(distance, objectMatrix) {
+        const v = new THREE.Vector3();
+        v.setFromMatrixColumn(objectMatrix, 0);
+        v.multiplyScalar(-distance);
+        this._panOffset.add(v);
+      }
+      
+      _panUp(distance, objectMatrix) {
+        const v = new THREE.Vector3();
+        v.setFromMatrixColumn(objectMatrix, 1);
+        v.multiplyScalar(distance);
+        this._panOffset.add(v);
+      }
+      
+      _pan(deltaX, deltaY) {
+        const offset = new THREE.Vector3();
+        const element = this.domElement;
+        if (this.object.isPerspectiveCamera) {
+          const position = this.object.position;
+          offset.copy(this.object.position).sub(this.target);
+          let targetDistance = offset.length();
+          targetDistance *= Math.tan((this.object.fov / 2) * Math.PI / 180.0);
+          this._panLeft(2 * deltaX * targetDistance / this.domElement.clientHeight, this.object.matrix);
+          this._panUp(2 * deltaY * targetDistance / this.domElement.clientHeight, this.object.matrix);
+        } else if (this.object.isOrthographicCamera) {
+          this._panLeft(deltaX * (this.object.right - this.object.left) / this.object.zoom / this.domElement.clientWidth, this.object.matrix);
+          this._panUp(deltaY * (this.object.top - this.object.bottom) / this.object.zoom / this.domElement.clientHeight, this.object.matrix);
+        }
+        this.object.position.add(this._panOffset);
+        this.target.add(this._panOffset);
+        this.dispatchEvent(this._changeEvent);
+      }
+      
+      _dollyIn(dollyScale) {
+        if (this.object.isPerspectiveCamera) {
+          this._scale /= dollyScale;
+        } else if (this.object.isOrthographicCamera) {
+          this.object.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.object.zoom * dollyScale));
+          this.object.updateProjectionMatrix();
+          this._zoomChanged = true;
+        }
+      }
+      
+      _dollyOut(dollyScale) {
+        if (this.object.isPerspectiveCamera) {
+          this._scale *= dollyScale;
+        } else if (this.object.isOrthographicCamera) {
+          this.object.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.object.zoom / dollyScale));
+          this.object.updateProjectionMatrix();
+          this._zoomChanged = true;
+        }
+      }
+      
+      update() {
+        const offset = new THREE.Vector3();
+        const quat = new THREE.Quaternion().setFromUnitVectors(this.object.up, new THREE.Vector3(0, 1, 0));
+        const quatInverse = quat.clone().invert();
+        const lastPosition = new THREE.Vector3();
+        const lastQuaternion = new THREE.Quaternion();
+        
+        const position = this.object.position;
+        offset.copy(position).sub(this.target);
+        offset.applyQuaternion(quat);
+        this._spherical.setFromVector3(offset);
+        if (this.autoRotate && this._state === -1) {
+          this._rotateLeft(this._getAutoRotationAngle());
+        }
+        this._spherical.theta += this._sphericalDelta.theta;
+        this._spherical.phi += this._sphericalDelta.phi;
+        this._spherical.phi = Math.max(this.minPolarAngle, Math.min(this.maxPolarAngle, this._spherical.phi));
+        this._spherical.makeSafe();
+        this._spherical.radius *= this._scale;
+        this._spherical.radius = Math.max(this.minDistance, Math.min(this.maxDistance, this._spherical.radius));
+        this.target.add(this._panOffset);
+        offset.setFromSpherical(this._spherical);
+        offset.applyQuaternion(quatInverse);
+        position.copy(this.target).add(offset);
+        this.object.lookAt(this.target);
+        if (this.enableDamping) {
+          this._sphericalDelta.theta *= (1 - this.dampingFactor);
+          this._sphericalDelta.phi *= (1 - this.dampingFactor);
+          this._panOffset.multiplyScalar(1 - this.dampingFactor);
+        } else {
+          this._sphericalDelta.set(0, 0, 0);
+          this._panOffset.set(0, 0, 0);
+        }
+        this._scale = 1;
+        if (this._zoomChanged || lastPosition.distanceToSquared(this.object.position) > 1e-6 || 8 * (1 - lastQuaternion.dot(this.object.quaternion)) > 1e-6) {
+          this.dispatchEvent(this._changeEvent);
+          lastPosition.copy(this.object.position);
+          lastQuaternion.copy(this.object.quaternion);
+          this._zoomChanged = false;
+          return true;
+        }
+        return false;
+      }
+      
+      addEventListener(type, listener) {
+        if (!this._listeners) this._listeners = {};
+        if (!this._listeners[type]) this._listeners[type] = [];
+        this._listeners[type].push(listener);
+      }
+      
+      removeEventListener(type, listener) {
+        if (!this._listeners) return;
+        const listeners = this._listeners[type];
+        if (!listeners) return;
+        const index = listeners.indexOf(listener);
+        if (index !== -1) listeners.splice(index, 1);
+      }
+      
+      dispatchEvent(event) {
+        if (!this._listeners) return;
+        const listeners = this._listeners[event.type];
+        if (!listeners) return;
+        for (const listener of listeners) {
+          listener.call(this, event);
+        }
+      }
+    }
+    
+    if (typeof THREE !== 'undefined') {
+      THREE.OrbitControls = OrbitControls;
+    }
+  })();
+</script>
+</body>
+</html>
